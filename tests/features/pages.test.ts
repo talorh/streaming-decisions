@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chosenServices, SERVICES, USUAL } from "../../src/shared/services.ts";
+import { chosenServices, SERVICES } from "../../src/shared/services.ts";
 import { client } from "../helpers/app.ts";
 import { createTestDeps } from "../helpers/fakes.ts";
 import { genres, keep, option, show } from "../helpers/titles.ts";
@@ -10,7 +10,7 @@ describe("pages", () => {
 		const { deps } = createTestDeps();
 		const res = await (await client(deps)).post("/services", new URLSearchParams([["on", "stan"], ["on", "tubi"], ["on", "kayo"], ["on", "evil; Path=/x"]]));
 		expect(res.headers.get("Set-Cookie")).toMatch(/^services=stan\.tubi; /);
-		expect(chosenServices(null)).toEqual(USUAL);
+		expect(chosenServices(null)).toEqual(SERVICES.map((s) => s.id));
 		expect(chosenServices("")).toEqual([]);
 	});
 
@@ -51,9 +51,10 @@ describe("pages", () => {
 
 	it("a title's page puts your services first and the others apart", async () => {
 		const { deps } = createTestDeps();
-		await keep(deps, [show("7", "The Dish", { genres: genres("drama"), streamingOptions: { au: [option("stan"), option("mubi")] } })]);
+		await keep(deps, [show("7", "The Dish", { genres: genres("drama"), streamingOptions: { au: [option("stan"), option("binge"), option("mubi")] } })]);
 		const page = await (await client(deps, { services: "stan" })).text("/title/7");
-		expect(page).toMatch(/Included with your services[\s\S]*Watch on Stan[\s\S]*Also on another service[\s\S]*MUBI/);
+		expect(page).toMatch(/Included with your services[\s\S]*Watch on Stan[\s\S]*Also on another service[\s\S]*Binge/);
+		expect(page).not.toMatch(/mubi/i);
 		expect(page).toContain('rel="noopener noreferrer"');
 		expect((await (await client(deps)).get("/title/404")).status).toBe(404);
 	});

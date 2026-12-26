@@ -8,7 +8,7 @@ const DIR = ".data", STATE = `${DIR}/state.json`;
 const key = JSON.parse(readFileSync(".secrets.film.json", "utf8")).STREAMING_API_KEY;
 const at = process.argv.indexOf("--stop-at");
 const stopAt = at > 0 ? Number(process.argv[at + 1]) : 900;
-const PAID = ["netflix", "stan", "binge", "disney", "prime", "hbo", "apple", "paramount", "britbox", "acorntv", "amc", "shudder", "crunchyroll", "hayu", "mubi", "kanopy"];
+const PAID = ["netflix", "stan", "binge", "disney", "prime", "hbo", "apple", "paramount"];
 const FREE = ["abciview", "sbsondemand", "sevenplus", "ninenow", "ten", "tubi"];
 const ALL = [...PAID.map((s) => `${s}.subscription`), ...FREE.map((s) => `${s}.free`)].join(",");
 const free = FREE.slice(0, 5).map((s) => `${s}.free`).join(",");

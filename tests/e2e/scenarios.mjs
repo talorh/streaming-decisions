@@ -19,7 +19,8 @@ export const SCENARIOS = [
 	{ name: "each service shows its own colour", async run({ page, base }) {
 		await page.goto(`${base}/services`);
 		const colours = await page.locator(".switch .tag").evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
-		assert.ok(new Set(colours).size > 15, `only ${new Set(colours).size} colours`);
+		assert.ok(colours.length > 10, "the services are missing");
+		assert.equal(new Set(colours).size, colours.length, "two services share a colour");
 		assert.ok(!colours.includes("rgb(136, 136, 136)"), "a service has no colour");
 	} },
 	{ name: "switching a service off takes its titles away", async run({ page, base }) {

@@ -47,6 +47,8 @@ export class FakeAi {
 export class FakeIndex {
 	near: string[] = [];
 	saved: IndexedTitle[] = [];
+	removed: string[] = [];
+	async remove(ids: string[]) { this.removed.push(...ids); }
 	async save(titles: IndexedTitle[]) { this.saved.push(...titles); }
 	async closest() { return this.near; }
 	async like() { if (this.down) throw new Error("Vectorize didn't answer"); return this.near; }

@@ -26,19 +26,26 @@ export async function requireTitle(db: D1Database, id: string, now: Date): Promi
 }
 
 export interface DueTitle { id: string; kind: Kind; name: string; overview: string; genres: string[] }
-/** Titles whose description isn't in the search index yet, the most popular first. */
+const OFFERED = "EXISTS (SELECT 1 FROM offers o WHERE o.title_id = t.id)";
+/** Titles in the search index that are no longer on any service. */
+export async function titlesGone(db: D1Database, limit: number): Promise<string[]> {
+	const { results } = await db.prepare(`SELECT id FROM titles t WHERE embedded_at IS NOT NULL AND NOT ${OFFERED} LIMIT ?`).bind(limit).all<{ id: string }>();
+	return results.map((r) => r.id);
+}
+/** Titles on a service whose description isn't in the search index yet, the most popular first. */
 export async function titlesDue(db: D1Database, limit: number): Promise<DueTitle[]> {
-	const { results } = await db.prepare("SELECT id, kind, name, overview, genres FROM titles WHERE embedded_at IS NULL ORDER BY rank LIMIT ?").bind(limit).all<Row>();
+	const { results } = await db.prepare(`SELECT id, kind, name, overview, genres FROM titles t WHERE embedded_at IS NULL AND ${OFFERED} ORDER BY rank LIMIT ?`).bind(limit).all<Row>();
 	return results.map((r) => ({ id: r.id, kind: r.kind, name: r.name, overview: r.overview, genres: JSON.parse(r.genres) as string[] }));
 }
-export async function markEmbedded(db: D1Database, ids: string[], now: Date): Promise<void> {
-	await db.prepare("UPDATE titles SET embedded_at = ? WHERE id IN (SELECT value FROM json_each(?))").bind(now.toISOString(), JSON.stringify(ids)).run();
+/** When they went into the index, or null once they're out of it. */
+export async function markEmbedded(db: D1Database, ids: string[], now: Date | null): Promise<void> {
+	await db.prepare("UPDATE titles SET embedded_at = ? WHERE id IN (SELECT value FROM json_each(?))").bind(now?.toISOString() ?? null, JSON.stringify(ids)).run();
 }
 
 export interface JudgedTitle { id: string; kind: Kind; name: string; year: number | null; overview: string; genres: string[] }
 /** Family and animated titles not yet judged for children, the most popular first. */
 export async function titlesToJudge(db: D1Database, limit: number): Promise<JudgedTitle[]> {
-	const { results } = await db.prepare(`SELECT id, kind, name, year, overview, genres FROM titles WHERE for_kids IS NULL
+	const { results } = await db.prepare(`SELECT id, kind, name, year, overview, genres FROM titles t WHERE for_kids IS NULL AND ${OFFERED}
 		AND id IN (SELECT title_id FROM title_genres WHERE genre IN ('family', 'animation')) ORDER BY rank LIMIT ?`).bind(limit).all<Omit<JudgedTitle, "genres"> & { genres: string }>();
 	return results.map((r) => ({ ...r, genres: JSON.parse(r.genres) as string[] }));
 }

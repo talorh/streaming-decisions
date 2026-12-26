@@ -1,6 +1,5 @@
 /* Each service's colour, for its marks; then the Services page. */
 .s-netflix{--c:#e50914}.s-stan{--c:#0a84ff}.s-binge{--c:#ff4fc3}.s-disney{--c:#4a72ff}.s-prime{--c:#1fb6ee}.s-hbo{--c:#a48cff}.s-apple{--c:#f2f2f2}.s-paramount{--c:#2f6bff}
-.s-britbox{--c:#6fd3ff}.s-acorntv{--c:#7ac142}.s-amc{--c:#e8e28a}.s-shudder{--c:#d0342c}.s-crunchyroll{--c:#f47521}.s-hayu{--c:#ff3d6e}.s-mubi{--c:#8aa9ff}.s-kanopy{--c:#e8622c}
 .s-abciview{--c:#2ebdba}.s-sbsondemand{--c:#ffb52e}.s-sevenplus{--c:#ff4438}.s-ninenow{--c:#35b0ff}.s-ten{--c:#5b8cff}.s-tubi{--c:#b061ff}
 legend{padding:22px var(--pad) 8px;color:var(--soft);font-weight:600;font-size:15px}
 .switch{display:flex;align-items:center;gap:13px;min-height:58px;padding:0 var(--pad);border-top:1px solid var(--up2);font-size:17px;font-weight:600;cursor:pointer}

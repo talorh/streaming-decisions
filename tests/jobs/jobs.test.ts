@@ -164,5 +164,13 @@ describe("the search index", () => {
 		await keep(deps, [show("1", "One", { overview: "Changed." })]);
 		await indexTitles(deps);
 		expect(index.saved).toHaveLength(3);
+		// Off every service, it comes out; back on one, it goes in again.
+		await keep(deps, [show("1", "One", { overview: "Changed.", streamingOptions: { au: [] } })]);
+		await indexTitles(deps);
+		await indexTitles(deps);
+		expect(index.removed).toEqual(["1"]);
+		await keep(deps, [show("1", "One", { overview: "Changed." })]);
+		await indexTitles(deps);
+		expect(index.saved).toHaveLength(4);
 	});
 });
