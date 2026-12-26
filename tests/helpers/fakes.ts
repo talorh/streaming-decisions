@@ -48,9 +48,10 @@ export class FakeIndex {
 	near: string[] = [];
 	saved: IndexedTitle[] = [];
 	removed: string[] = [];
-	async remove(ids: string[]) { this.removed.push(...ids); }
+	/** Vectorize takes 100 ids to remove and 1,000 titles to save at a time. */
+	async remove(ids: string[]) { if (this.down || ids.length > 100) throw new Error("VECTOR_DELETE_ERROR (code = 40007): too many ids in payload"); this.removed.push(...ids); }
 	saves = 0;
-	async save(titles: IndexedTitle[]) { this.saves++; this.saved.push(...titles); }
+	async save(titles: IndexedTitle[]) { if (titles.length > 1000) throw new Error("VECTOR_UPSERT_ERROR: too many vectors"); this.saves++; this.saved.push(...titles); }
 	async closest() { return this.near; }
 	async like() { if (this.down) throw new Error("Vectorize didn't answer"); return this.near; }
 	down = false;

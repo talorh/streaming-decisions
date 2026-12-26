@@ -163,6 +163,19 @@ describe("the search index", () => {
 		expect(index.saves).toBeLessThanOrEqual(3);
 	});
 
+	it("clears out many titles that have gone, and still takes new ones when it can't", async () => {
+		const { deps, index } = createTestDeps();
+		const some = (au: unknown[]) => Array.from({ length: 250 }, (_, i) => show(String(i + 1), `Title ${i + 1}`, { streamingOptions: { au } }));
+		await keep(deps, some([option("netflix")]));
+		await indexTitles(deps);
+		await keep(deps, [...some([]), show("999", "New One")]);
+		index.down = true;
+		await expect(indexTitles(deps)).rejects.toThrow("search index");
+		expect(index.saved.at(-1)?.id).toBe("999");
+		index.down = false;
+		expect(await indexTitles(deps)).toEqual({ indexed: 0, removed: 250 });
+	});
+
 	it("takes titles that are due, once, and again when a description changes", async () => {
 		const { deps, index } = createTestDeps();
 		await keep(deps, [show("1", "One"), show("2", "Two", { streamingOptions: { au: [option("stan")] } })]);
