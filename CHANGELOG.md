@@ -3,6 +3,7 @@
 What changed on the site, newest first.
 
 ## 26 Dec 2026
+- [Fix] **Titles:** More like this has one row for a star, never two
 - [Fix] **Find:** Grown up cartoons are never offered to children: each title is judged for under 12s
 - [Enhancement] **Titles:** More like this is chosen by what a title's fans love next, in rows that say why
 - [Feature] **Titles:** A button finds the trailer on YouTube

@@ -59,9 +59,11 @@ async function choose(deps: AppDeps, t: Title): Promise<LikeRow[]> {
 	const list = [...new Map([...known, ...scored].map((c) => [c.id, c])).values()].filter((c) => c.id !== t.id);
 	if (!list.length) return [];
 	const said = chosenSchema.parse(await deps.ai.json(CHOOSE, `The title: ${describeTitle(t)}\n\nThe list:\n${listLines(list)}`, WORDS));
+	// Rows about people are made from the cast lists instead.
+	const people = [...t.cast, ...t.directors].map(searchable), aboutSomeone = (heading: string) => people.some((p) => searchable(heading).includes(p));
 	const used = new Set<string>();
 	const take = (numbers: number[]) => numbers.flatMap((n) => { const id = list[n - 1]?.id; if (!id || used.has(id)) return []; used.add(id); return [id]; });
-	const [closest, ...rows] = await checked(deps, t, [{ heading: null, ids: take(said.closest) }, ...said.rows.map((r) => ({ heading: clip(noDashes(r.heading), 50), ids: take(r.titles) }))], list);
+	const [closest, ...rows] = await checked(deps, t, [{ heading: null, ids: take(said.closest) }, ...said.rows.filter((r) => !aboutSomeone(r.heading)).map((r) => ({ heading: clip(noDashes(r.heading), 50), ids: take(r.titles) }))], list);
 	return closest ? [closest, ...(await starRow(deps, t, said.star, new Set([closest, ...rows].flatMap((r) => r.ids)))), ...rows] : [];
 }
 

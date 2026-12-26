@@ -37,13 +37,13 @@ describe("the rows on a title's page", () => {
 		const { deps, ai } = createTestDeps();
 		await keep(deps, [...shows(), show("10", "Fan Favourite", by("Z", "comedy", "family")), show("11", "Fan Favourite", { ...by("Y", "comedy", "family"), releaseYear: 1950 })]);
 		ai.named = { titles: [{ name: "Fan Favourite", year: 2011 }, { name: "Not Here", year: 2000 }, null] };
-		ai.likes = [{ star: "lead", closest: [2, 1, 1, 99], rows: [{ heading: "Kids — on court", titles: [2, 3, 4, 5, 6] }, { heading: "Too few to show", titles: [2] }] }];
+		ai.likes = [{ star: "lead", closest: [2, 1, 1, 99], rows: [{ heading: "Lead's silliest", titles: [2, 3, 4, 5, 6] }, { heading: "Kids — on court", titles: [2, 3, 4, 5, 6] }] }];
 		const first = await page(deps);
 		expect(ai.likeAsked[1]).toMatch(/\n1\. Fan Favourite \(film, 2010/);
 		expect(ai.likeAsked[1]).not.toContain("Clown Horror");
 		expect(first).toMatch(/More like this[\s\S]*Hoop Dream 2[\s\S]*Fan Favourite/);
 		expect(first).toContain("Kids, on court");
-		expect(first).not.toContain("Too few");
+		expect(first).not.toContain("silliest");
 		expect(await page(deps)).toBe(first);
 		expect(ai.likeAsked).toHaveLength(2);
 		// Someone with another service sees their own part of the same choice.
@@ -69,10 +69,11 @@ describe("the rows on a title's page", () => {
 	it("takes out what the second look says doesn't belong", async () => {
 		const { deps, ai } = createTestDeps();
 		await keep(deps, shows());
-		ai.likes = [{ closest: [1, 2], rows: [{ heading: "Others", titles: [3] }] }];
+		ai.likes = [{ closest: [1, 2], rows: [{ heading: "Others", titles: [3] }, { heading: "Too few to show", titles: [4] }] }];
 		ai.drop = [2, 99];
 		const rows = await page(deps);
 		expect(ai.checkAsked).toMatch(/Row: More like this\n1\. .*\n2\. (.*?) \([\s\S]*Row: Others\n3\. /);
+		expect(rows).not.toContain("Too few");
 		expect(rows).not.toContain(`${ai.checkAsked.match(/\n2\. (.*?) \(/)?.[1]}, on`);
 		expect(rows).toContain(`${ai.checkAsked.match(/\n1\. (.*?) \(/)?.[1]}, on`);
 	});
