@@ -21,7 +21,7 @@ One Worker serves everything (`src/index.ts`), with pages made on the server and
 1. The AI reads the question twice at once (`read-question.ts`): filters, the title it's quoting or joking about, a title they want more like, and which skills apply.
 2. Code makes the first list (`candidates.ts`): that title and its sequels, what the skills look for, titles close in meaning, and popular ones that fit.
 3. The AI picks from the numbered list (`pick-titles.ts`) with the skills' advice. It can search again, twice at most, by title, person, story or genre.
-   At the same time it names other ideas from what it knows, in groups with a reason (`more-ideas.ts`); code keeps the ones on their services that fit.
+   At the same time it names other ideas from what it knows, in groups with a reason (`more-ideas.ts`); code keeps the ones on their services that fit, and when that leaves too few uses the best match's More like this (`idea-groups.ts`).
 4. Code adds the rest of a strong match's series where there's room, and names any on a service that's switched off (`series-together.ts`).
 
 The **skills** (`skills.ts`) each cover one kind of question: clue, like, family, kids, mood, star, series. Add one there: when it applies, how to choose, and what to look for first. Every search (`searches.ts`) keeps to services that are on, and to titles judged fine for them when children are mentioned, whatever the AI asks for. Each part can fail and there's still an answer.

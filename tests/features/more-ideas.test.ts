@@ -60,12 +60,23 @@ describe("other ideas", () => {
 		expect(await ask(deps)).not.toMatch(/title\/(2|3|40)"/);
 	});
 
-	it("fall back to the rows made with the picks when there aren't enough, or it can't answer", async () => {
+	it("when there are too few, use what's like the best match, still keeping to what they said", async () => {
+		const { deps, ai, index } = await setUp([show("40", "Gory", { ...alone("40"), genres: genres("crime") })]);
+		index.near = ["1", "2", "3", "4", "5", "6", "7", "8", "40"];
+		const numbers = (...names: string[]) => names.map((name) => Number(ai.likeAsked.at(-1)?.match(new RegExp(`(\\d+)\\. ${name} \\(`))?.[1]));
+		const like = () => [() => ({ closest: numbers("Gory", "Pins", "Dodge", "Big Whistle"), star: null, rows: [{ heading: "Mates behaving badly", titles: numbers("Clown", "Old Pals", "Hoop Dream") }] })];
+		ai.answers = [{ ...READ, avoid: ["crime"] }, { picks: [{ n: 1, fit: 95, why: "Good." }], more: [{ heading: "Weak ones", titles: [2, 3] }] }];
+		ai.likes = like();
+		expect(rows(await ask(deps))).toEqual([["More like Fairway", "2", "3", "4"], ["Mates behaving badly", "6", "8", "5"]]);
+	});
+
+	it("fall back to the rows made with the picks only when there's nothing else", async () => {
 		const { deps, ai } = await setUp();
-		ai.answers = [{ ...READ, similar: ["Pins", "Dodge"] }, () => ({ picks: [{ n: Number(ai.list.match(/(\d+)\. Fairway/)?.[1]), fit: 95, why: "Good." }], more: [{ heading: "Weak ones", titles: ["Pins", "Dodge"].map((n) => Number(ai.list.match(new RegExp(`(\\d+)\\. ${n}`))?.[1])) }] })];
+		ai.answers = [READ, () => ({ picks: [], more: [{ heading: "Weak ones", titles: [1, 2] }] })];
+		ai.ideas = null;
 		expect(rows(await ask(deps)).map((r) => r[0])).toEqual(["Weak ones"]);
 		ai.asked = [];
 		ai.ideas = { groups: [{ heading: "Mates behaving badly", titles: named("Clown", "Old Pals", "Hoop Dream") }] };
-		expect(rows(await ask(deps)).map((r) => r[0])).toEqual(["Mates behaving badly", "Weak ones"]);
+		expect(rows(await ask(deps)).map((r) => r[0])).toEqual(["Mates behaving badly"]);
 	});
 });

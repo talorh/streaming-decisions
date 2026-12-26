@@ -75,15 +75,18 @@ async function onTheirs(deps: AppDeps, rows: LikeRow[], services: string[]): Pro
 	return [first, ...rest.filter((r) => r.cards.length >= FEWEST_IN_A_ROW)].filter((r) => r.cards.length > 0);
 }
 
-export async function likeLists(deps: AppDeps, t: Title, services: string[], from: string): Promise<LikeCards[]> {
-	const scored = async (): Promise<LikeCards[]> => [{ heading: null, cards: await moreLike(deps, t, services) }];
+/** The lists the AI chose, saved or new; null when there are none, or none of it is on their services. */
+export async function chosenLists(deps: AppDeps, t: Title, services: string[], from: string): Promise<LikeCards[] | null> {
 	let rows = await savedRows(deps.db, t.id, deps.now());
 	if (!rows) {
-		if (!(await deps.askLimit.allows(from)) || (await countUse(deps.db, "like", deps.now())) > LISTS_A_DAY) return scored();
+		if (!(await deps.askLimit.allows(from)) || (await countUse(deps.db, "like", deps.now())) > LISTS_A_DAY) return null;
 		rows = await orElse("like: choosing", choose(deps, t), []);
-		if (!rows.length) return scored();
+		if (!rows.length) return null;
 		await saveRows(deps.db, t.id, rows, deps.now());
 	}
 	const theirs = await onTheirs(deps, rows, services);
-	return theirs.length ? theirs : scored();
+	return theirs.length ? theirs : null;
 }
+
+export const likeLists = async (deps: AppDeps, t: Title, services: string[], from: string): Promise<LikeCards[]> =>
+	(await chosenLists(deps, t, services, from)) ?? [{ heading: null, cards: await moreLike(deps, t, services) }];
