@@ -57,8 +57,6 @@
   html:not([data-view="mobile"]) .round{position:absolute;left:calc(232px + var(--pad));top:24px}
   html:not([data-view="mobile"]) .switches{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:0 32px;padding:0 var(--pad)}
   html:not([data-view="mobile"]) .switch{padding:0}
-  html:not([data-view="mobile"]) .sports{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:0 32px;padding:6px var(--pad)}
-  html:not([data-view="mobile"]) .sports > li{padding:18px 0}
 }
 @media (min-width:600px) and (max-width:1023.98px){
   .grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}

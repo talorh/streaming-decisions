@@ -6,7 +6,7 @@ const names = (page, css) => page.locator(css).evaluateAll((els) => els.map((e) 
 
 export const SCENARIOS = [
 	{ name: "every page fits the screen", async run({ page, base }) {
-		for (const path of ["/", "/browse?genre=comedy", "/browse?kind=series", "/sport", "/find", "/find?q=laugh", "/services", "/about", "/title/1", "/title/999"]) {
+		for (const path of ["/", "/browse?genre=comedy", "/browse?kind=series", "/find", "/find?q=laugh", "/services", "/about", "/title/1", "/title/999"]) {
 			await page.goto(base + path);
 			await noOverflow(page);
 		}

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { SPORTS } from "../../src/features/sport/sport-data.ts";
 import { chosenServices, SERVICES, USUAL } from "../../src/shared/services.ts";
 import { client } from "../helpers/app.ts";
 import { createTestDeps } from "../helpers/fakes.ts";
@@ -9,8 +8,8 @@ import { readFileSync } from "node:fs";
 describe("pages", () => {
 	it("My services keeps the ones switched on, and nothing it doesn't know", async () => {
 		const { deps } = createTestDeps();
-		const res = await (await client(deps)).post("/services", new URLSearchParams([["on", "stan"], ["on", "kayo"], ["on", "evil; Path=/x"]]));
-		expect(res.headers.get("Set-Cookie")).toMatch(/^services=stan\.kayo; /);
+		const res = await (await client(deps)).post("/services", new URLSearchParams([["on", "stan"], ["on", "tubi"], ["on", "kayo"], ["on", "evil; Path=/x"]]));
+		expect(res.headers.get("Set-Cookie")).toMatch(/^services=stan\.tubi; /);
 		expect(chosenServices(null)).toEqual(USUAL);
 		expect(chosenServices("")).toEqual([]);
 	});
@@ -48,14 +47,14 @@ describe("pages", () => {
 		expect(await res.text()).toContain('src="https://cdn.movieofthenight.com/poster/360.jpg"');
 	});
 
-	it("every sport is on services the site knows, and every service has its colour", () => {
+	it("every service has its colour, and is one the film API lists", () => {
 		const ids = new Set(SERVICES.map((s) => s.id)), css = readFileSync("public/services.css", "utf8");
-		for (const s of SPORTS) for (const x of s.shown) expect(ids).toContain(x.service);
+		for (const s of SERVICES) expect(s.ask).toMatch(new RegExp(`^${s.id}\\.(subscription|free)$`));
 		for (const id of ids) expect(css).toContain(`.s-${id}{--c:`);
 	});
 
 	it("credits the film API on every page, with its link", async () => {
 		const { deps } = createTestDeps();
-		for (const path of ["/", "/browse", "/sport", "/about"]) expect(await (await client(deps)).text(path)).toContain('href="https://www.movieofthenight.com/about/api"');
+		for (const path of ["/", "/browse", "/about"]) expect(await (await client(deps)).text(path)).toContain('href="https://www.movieofthenight.com/about/api"');
 	});
 });

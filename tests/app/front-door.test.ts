@@ -10,7 +10,7 @@ describe("the front door", () => {
 		const { deps } = createTestDeps();
 		const c = await client(deps, { pass: false });
 		const routes = buildRouter().list();
-		expect(routes.length).toBeGreaterThan(8);
+		expect(routes.length).toBeGreaterThan(7);
 		for (const r of routes) {
 			const path = r.path.replace(":picture", "poster").replace(":id", "1");
 			const res = await c.send(path, r.method === "POST" ? { method: "POST", body: "{}" } : {});

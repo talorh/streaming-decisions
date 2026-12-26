@@ -79,6 +79,23 @@ describe("suggestions", () => {
 		}
 	});
 
+	it("someone named in a description limits it to what they're in", async () => {
+		const { deps, ai, index } = createTestDeps();
+		await keep(deps, catalogue());
+		index.near = ["1", "5"];
+		const c = await client(deps);
+		const listed = async (person: string, kids: boolean) => {
+			ai.asked = [];
+			ai.answers = [{ ...READ, person, kids }, { picks: [{ n: 1, why: "Yes." }] }];
+			await c.postJson("/api/suggest", { q: `something with ${person}` });
+			return ai.asked[1]?.question ?? "";
+		};
+		expect(await listed("Hugh Grant", false)).toMatch(/1\. Paddington 2[\s\S]*2\. Notting Hill/);
+		expect(await listed("Hugh Grant", false)).not.toContain("Funny Girl");
+		expect(await listed("Hugh Grant", true)).not.toContain("Notting Hill");
+		expect(await listed("Nobody Known", false)).toContain("Funny Girl");
+	});
+
 	it("keeps to a service that's on", async () => {
 		const { deps, ai, index } = createTestDeps();
 		await keep(deps, catalogue());

@@ -5,9 +5,9 @@ import { layout } from "../../../ui/layout.ts";
 import type { Card } from "../../catalogue/catalogue-repository.ts";
 import type { Browsing } from "../browse-routes.ts";
 
-export type BrowseTab = "movie" | "series" | "sport";
-const TABS: ReadonlyArray<[BrowseTab, string, string]> = [["movie", "Movies", "/browse"], ["series", "TV shows", "/browse?kind=series"], ["sport", "Sport", "/sport"]];
-export const browseTabs = (on: BrowseTab): SafeHtml =>
+type BrowseTab = Browsing["kind"];
+const TABS: ReadonlyArray<[BrowseTab, string, string]> = [["movie", "Movies", "/browse"], ["series", "TV shows", "/browse?kind=series"]];
+const browseTabs = (on: BrowseTab): SafeHtml =>
 	html`<nav class="seg" aria-label="What to browse">${TABS.map(([id, name, href]) => html`<a href="${href}"${id === on ? html` aria-current="page"` : ""}>${name}</a>`)}</nav>`;
 
 const SORTS = { popular: "Popular", rated: "Top rated", newest: "Newest" } as const;

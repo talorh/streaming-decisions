@@ -1,6 +1,6 @@
 # Decisions
 
-https://decisions.talor.org helps a family pick something to watch from the Australian streaming services it has: films, TV, and who shows which sport. One Cloudflare Worker, D1, Vectorize and Workers AI. No accounts and no admin area; Turnstile is at the door.
+https://decisions.talor.org helps a family pick something to watch from the Australian streaming services it has: films and TV. One Cloudflare Worker, D1, Vectorize and Workers AI. No accounts and no admin area; Turnstile is at the door.
 
 ```
 npm ci              install, and set up the git hooks

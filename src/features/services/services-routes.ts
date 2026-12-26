@@ -2,7 +2,6 @@ import { htmlResponse, redirect } from "../../app/respond.ts";
 import type { Router } from "../../app/router.ts";
 import { chosenServices, SERVICES_COOKIE } from "../../shared/services.ts";
 import { parseForm } from "../../shared/validation.ts";
-import { sportPage } from "../sport/views/sport-page.ts";
 import { z } from "zod";
 import { servicesPage } from "./views/services-page.ts";
 
@@ -15,5 +14,4 @@ export function registerServicesRoutes(router: Router): void {
 		const { on } = await parseForm(req, form, ["on"]);
 		return redirect("/services?done=saved", `${SERVICES_COOKIE}=${chosenServices(on.join(".")).join(".")}; Path=/; Max-Age=${YEAR_S}; HttpOnly; Secure; SameSite=Lax`);
 	});
-	router.get("/sport", async ({ services }) => htmlResponse(sportPage(services)));
 }

@@ -50,7 +50,7 @@ main{padding-bottom:36px;overflow-x:clip}
 .foot a{display:inline-block;padding:4px 0}
 
 /* Browse's switches */
-.seg{display:grid;grid-template-columns:repeat(3,1fr);margin:0 var(--pad);background:var(--up);border-radius:8px;padding:4px}
+.seg{display:grid;grid-template-columns:repeat(2,1fr);margin:0 var(--pad);background:var(--up);border-radius:8px;padding:4px}
 .seg a{display:grid;place-items:center;min-height:44px;border-radius:6px;font-weight:600;text-decoration:none}
 .seg [aria-current]{background:var(--ink);color:var(--bg)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:14px var(--pad) 6px;scrollbar-width:none}
