@@ -1,11 +1,11 @@
-// One title: its page, its pictures, and its turn to go into the search index.
+// One title: its page, and its turn to go into the search index.
 import { notFound } from "../../app/errors.ts";
 import type { Kind } from "./catalogue-repository.ts";
 
 export interface Offered { service: string; link: string; expiresAt: string | null }
 export interface Title {
 	id: string; kind: Kind; name: string; year: number | null; overview: string; runtime: number | null; seasons: number | null; rating: number | null;
-	genres: string[]; cast: string[]; directors: string[]; offers: Offered[]; hasPoster: boolean; hasWide: boolean; hasTall: boolean;
+	genres: string[]; cast: string[]; directors: string[]; offers: Offered[]; poster: string | null; tall: string | null; wide: string | null;
 }
 interface Row {
 	id: string; kind: Kind; name: string; year: number | null; overview: string; runtime: number | null; seasons: number | null; rating: number | null;
@@ -21,14 +21,9 @@ export async function requireTitle(db: D1Database, id: string, now: Date): Promi
 	return {
 		id: found.id, kind: found.kind, name: found.name, year: found.year, overview: found.overview, runtime: found.runtime, seasons: found.seasons, rating: found.rating,
 		genres: JSON.parse(found.genres) as string[], cast: JSON.parse(found.cast_names) as string[], directors: JSON.parse(found.directors) as string[],
-		offers: offers.results.map((o) => ({ service: o.service, link: o.link, expiresAt: o.expires_at })), hasPoster: found.poster_url !== null, hasWide: found.wide_url !== null, hasTall: found.tall_url !== null,
+		offers: offers.results.map((o) => ({ service: o.service, link: o.link, expiresAt: o.expires_at })), poster: found.poster_url, tall: found.tall_url, wide: found.wide_url,
 	};
 }
-
-export type Picture = "poster" | "tall" | "wide";
-const COLUMN: Record<Picture, string> = { poster: "poster_url", tall: "tall_url", wide: "wide_url" };
-export const pictureUrl = (db: D1Database, id: string, picture: Picture): Promise<string | null> =>
-	db.prepare(`SELECT ${COLUMN[picture]} AS url FROM titles WHERE id = ?`).bind(id).first<string>("url");
 
 export interface DueTitle { id: string; kind: Kind; name: string; year: number | null; overview: string; genres: string[]; cast: string[] }
 /** Titles whose description isn't in the search index yet, the most popular first. */

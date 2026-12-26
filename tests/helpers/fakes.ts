@@ -46,14 +46,10 @@ export class FakeFilms {
 
 export function createTestDeps(o: { config?: Partial<AppConfig> } = {}) {
 	const ai = new FakeAi(), index = new FakeIndex(), films = new FakeFilms();
-	const fake = { check: { result: "ok", detail: "" } as TurnstileCheck, allowed: true, pictures: new Map<string, string>(), fetched: [] as string[], now: NOW };
+	const fake = { check: { result: "ok", detail: "" } as TurnstileCheck, allowed: true, now: NOW };
 	const limit = { allows: async () => fake.allowed };
 	const deps: AppDeps = {
 		db: createTestDb(), config: { ...TEST_CONFIG, ...o.config }, ai, index, films, askLimit: limit, checkLimit: limit,
-		pictures: {
-			kept: async (key) => { const had = fake.pictures.get(key); return had === undefined ? null : new Response(had).body; },
-			fetchAndKeep: async (key, url) => { fake.fetched.push(url); fake.pictures.set(key, "jpeg"); return new TextEncoder().encode("jpeg").buffer as ArrayBuffer; },
-		},
 		turnstile: { verify: async () => fake.check },
 		assets: { fetch: async () => new Response("asset") },
 		now: () => fake.now,

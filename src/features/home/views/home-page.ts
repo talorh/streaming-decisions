@@ -7,7 +7,7 @@ import { layout } from "../../../ui/layout.ts";
 import type { Card } from "../../catalogue/catalogue-repository.ts";
 import type { Home } from "../home-service.ts";
 
-const hero = (t: Card): SafeHtml => html`<section class="hero"><picture><source media="(min-width: 700px)" srcset="/img/wide/${t.id}"><img src="/img/tall/${t.id}" alt="" fetchpriority="high"></picture>
+const hero = (t: Card): SafeHtml => html`<section class="hero"><picture><source media="(min-width: 700px)" srcset="${t.wide}"><img src="${t.tall ?? t.wide}" alt="" fetchpriority="high"></picture>
 <div class="says"><h1>${t.name}</h1><p class="soft">${facts(t)}</p><p class="line">${clip(t.overview, 150)}</p>${serviceDots(t.services)}
 <p class="acts"><a class="btn" href="/title/${t.id}#watch">${ICONS.play}Where to watch</a><a class="btn quiet" href="/title/${t.id}">${ICONS.info}Details</a></p></div></section>`;
 

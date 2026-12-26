@@ -19,7 +19,6 @@ async function fill(deps) {
 		show("61", "The Long Night", { genres: genres("mystery"), cast: ["Toni Collette"], streamingOptions: { au: [option("stan")] } }),
 		...Array.from({ length: 6 }, (_, i) => show(String(70 + i), `Series ${i}`, { showType: "series", seasonCount: 2, genres: genres("drama") }))]);
 	await saveHot(deps.db, ["1", "2", "3", "4", "5", "6", "7", "8", "70", "71", "72"]);
-	deps.pictures = { kept: async () => new Response(PIXEL).body, fetchAndKeep: async () => null };
 }
 
 async function scenario(browser, b, s, port) {
@@ -30,6 +29,7 @@ async function scenario(browser, b, s, port) {
 	page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) problems.push(m.text()); });
 	page.on("pageerror", (e) => problems.push(String(e)));
 	await page.route("https://challenges.cloudflare.com/**", (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
+	await page.route("https://cdn.movieofthenight.com/**", (r) => r.fulfill({ status: 200, contentType: "image/png", body: PIXEL }));
 	page.setDefaultTimeout(10_000);
 	try {
 		await s.run({ page, base: `http://localhost:${port}`, site });

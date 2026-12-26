@@ -43,7 +43,7 @@ async function respond(req: Request, url: URL, deps: AppDeps, router: Router): P
 
 /** Without a pass, a page goes to the check and comes back. Anything else gets its error page, or JSON for a script. */
 function failed(req: Request, url: URL, err: unknown): Response {
-	const api = url.pathname.startsWith("/api/") || url.pathname.startsWith("/img/");
+	const api = url.pathname.startsWith("/api/");
 	const known = err instanceof HttpError;
 	if (!api && known && err.status === 401) return redirect(`/check?next=${encodeURIComponent(req.method === "GET" ? url.pathname + url.search : "/")}`);
 	const ray = req.headers.get("cf-ray")?.split("-")[0] || null;

@@ -67,9 +67,8 @@ export const SCENARIOS = [
 		await page.locator("[data-back]").click();
 		await page.waitForURL("**/browse?genre=comedy");
 	} },
-	{ name: "a poster that can't load leaves the title's name", async run({ page, base, site }) {
-		site.deps.pictures.kept = async () => null;
-		site.deps.pictures.fetchAndKeep = async () => null;
+	{ name: "a poster that can't load leaves the title's name", async run({ page, base }) {
+		await page.route("https://cdn.movieofthenight.com/**", (r) => r.fulfill({ status: 403, body: "" }));
 		await page.goto(`${base}/browse?genre=comedy`);
 		// Only the first: posters further down wait to be scrolled to.
 		await page.waitForFunction(() => !document.querySelector(".card").querySelector("img"));

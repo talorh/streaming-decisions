@@ -1,5 +1,4 @@
 import { createFilmApi, type FilmPort } from "../platform/film-api.ts";
-import { createPictures, type PicturesPort } from "../platform/pictures.ts";
 import { createTitleIndex, type TitleIndexPort } from "../platform/title-index.ts";
 import { createTurnstile, type TurnstilePort } from "../platform/turnstile.ts";
 import { type AiPort, createAi } from "../platform/workers-ai.ts";
@@ -17,7 +16,6 @@ export interface AppDeps {
 	ai: AiPort;
 	index: TitleIndexPort;
 	films: FilmPort;
-	pictures: PicturesPort;
 	turnstile: TurnstilePort;
 	/** Suggestions, 10 a minute an address. */
 	askLimit: LimitPort;
@@ -39,7 +37,6 @@ export function buildDeps(env: Env, config: AppConfig, o: { fetch?: typeof globa
 		ai: createAi(env.AI),
 		index: createTitleIndex(env.TITLES),
 		films: createFilmApi({ key: config.filmKey, ...outside }),
-		pictures: createPictures({ bucket: env.POSTERS, ...outside }),
 		turnstile: createTurnstile({ secret: config.turnstileSecret, ...outside }),
 		askLimit: limiter(env.ASK_LIMIT),
 		checkLimit: limiter(env.CHECK_LIMIT),

@@ -15,9 +15,9 @@ const people = (label: string, names: string[]): SafeHtml | "" => (names.length 
 
 export function titlePage(t: Title, services: string[], like: Card[], now: Date): SafeHtml {
 	const mine = t.offers.filter((o) => services.includes(o.service)), others = t.offers.filter((o) => !services.includes(o.service));
-	const picture = t.hasWide || t.hasTall;
+	const picture = t.wide ?? t.tall;
 	return layout({ title: t.name, tab: "none", bodyClass: "titled" }, html`<a class="round back" href="/" data-back aria-label="Back">${ICONS.back}</a>
-<section class="hero${picture ? "" : " bare"}">${picture ? html`<picture>${t.hasWide ? html`<source media="(min-width: 700px)" srcset="/img/wide/${t.id}">` : ""}<img src="/img/${t.hasTall ? "tall" : "wide"}/${t.id}" alt=""></picture>` : ""}
+<section class="hero${picture ? "" : " bare"}">${picture ? html`<picture>${t.wide ? html`<source media="(min-width: 700px)" srcset="${t.wide}">` : ""}<img src="${t.tall ?? t.wide}" alt=""></picture>` : ""}
 <div class="says"><h1>${t.name}</h1><p class="soft">${facts(t)}</p><p class="soft">${t.genres.map(genreName).join(", ")}</p></div></section>
 <div class="about"><div class="side" aria-hidden="true">${poster(t)}</div><div>
 <section id="watch"><h2>${mine.length ? "On your services" : "Not on your services"}</h2>${mine.map((o) => watch(o, now, true))}

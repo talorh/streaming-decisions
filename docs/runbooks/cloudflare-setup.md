@@ -10,7 +10,7 @@ Account `aedc13c6c38a9b3b87360001281eadd0`, zone talor.org `6dc3b0655cc771d8fa48
 | Vectorize (1024, cosine, `kind` index) | `decisions` | `decisions-staging` |
 | Turnstile site key | `0x4AAAAAAHBwQN3NdWRr6mnj` | `0x4AAAAAAHBwQdVjJe8-4LeI` |
 
-Shared: the R2 bucket `decisions-posters`, the Artifacts repo `talor-random/decisions`, and the zone rate limit in `infra/zone-talor-org/rate-limit.json`, which names only these two hosts.
+Shared: the Artifacts repo `talor-random/decisions`, and the zone rate limit in `infra/zone-talor-org/rate-limit.json`, which names only these two hosts.
 
 **Secrets**, in `.secrets.production.json` and `.secrets.staging.json` (git-ignored) and sent with a deploy: `TURNSTILE_SECRET`, `PASS_SECRET` (changing it ends every pass), `STREAMING_API_KEY`.
 

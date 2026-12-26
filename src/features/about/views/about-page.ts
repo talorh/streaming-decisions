@@ -7,4 +7,4 @@ export const aboutPage = (): SafeHtml => layout({ title: "About" }, html`<h1 cla
 <p>Only what's included with a service is shown: nothing to rent or buy, and no paid add-on channels. Names, logos and artwork belong to their owners. This site isn't connected with any of them.</p>
 <h2>How suggestions work</h2><p>When you describe what you feel like, an AI model on Cloudflare picks from the titles on your services and says why. It can be wrong. The listings have no G, PG or M classifications, so check a title's rating yourself before putting it on for children.</p>
 <h2>Sport</h2><p>We keep the list of who shows which sport by hand, and the Sport page says when it was last checked.</p>
-<h2>Privacy</h2><p>There are no accounts. Two cookies remember that you passed the check at the door and which services you have. What you search for isn't stored.</p></div>`);
+<h2>Privacy</h2><p>There are no accounts. Two cookies remember that you passed the check at the door and which services you have. What you search for isn't stored. Posters load straight from Movie of the Night, so it can see your device's internet address, but not which page you're on.</p></div>`);

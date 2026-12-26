@@ -34,7 +34,6 @@ export default defineConfig(({ mode }) => {
 				ASSETS: bindings.assets(),
 				AI: bindings.ai(),
 				TITLES: bindings.vectorize({ name: site.index }),
-				POSTERS: bindings.r2({ name: "decisions-posters" }),
 				ASK_LIMIT: bindings.rateLimit({ namespace: `${site.limits}01`, simple: { limit: 10, period: 60 } }),
 				CHECK_LIMIT: bindings.rateLimit({ namespace: `${site.limits}02`, simple: { limit: 20, period: 60 } }),
 				SITE_HOST: bindings.text(isDev ? "localhost" : site.host),

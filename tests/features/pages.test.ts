@@ -40,13 +40,12 @@ describe("pages", () => {
 		expect((await (await client(deps)).get("/title/404")).status).toBe(404);
 	});
 
-	it("a picture is fetched once, then kept", async () => {
-		const { deps, fake } = createTestDeps();
+	it("posters come straight from the film API, the only other site the page may show pictures from", async () => {
+		const { deps } = createTestDeps();
 		await keep(deps, [show("7", "The Dish")]);
-		const c = await client(deps);
-		for (let i = 0; i < 2; i++) expect((await c.get("/img/poster/7")).headers.get("Content-Type")).toBe("image/jpeg");
-		expect(fake.fetched).toEqual(["https://cdn.movieofthenight.com/poster/360.jpg"]);
-		for (const bad of ["/img/poster/8", "/img/secret/7", "/img/poster/..%2F7"]) expect((await c.get(bad)).status).toBe(404);
+		const res = await (await client(deps)).get("/browse");
+		expect(res.headers.get("Content-Security-Policy")).toContain("img-src 'self' data: https://cdn.movieofthenight.com;");
+		expect(await res.text()).toContain('src="https://cdn.movieofthenight.com/poster/360.jpg"');
 	});
 
 	it("every sport is on services the site knows, and every service has its colour", () => {

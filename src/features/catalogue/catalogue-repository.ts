@@ -5,7 +5,7 @@ import type { Arrival, NewTitle } from "./from-api.ts";
 export type Kind = "movie" | "series";
 export interface Card {
 	id: string; kind: Kind; name: string; year: number | null; overview: string; runtime: number | null; seasons: number | null; rating: number | null;
-	genres: string[]; services: string[]; expiresAt: string | null; hasPoster: boolean; hasWide: boolean;
+	genres: string[]; services: string[]; expiresAt: string | null; poster: string | null; tall: string | null; wide: string | null;
 }
 export type Sort = "popular" | "rated" | "newest";
 export interface Wanted {
@@ -15,18 +15,18 @@ export interface Wanted {
 }
 interface Row {
 	id: string; kind: Kind; name: string; year: number | null; overview: string; runtime: number | null; seasons: number | null; rating: number | null;
-	genres: string; services: string; expires_at: string | null; has_poster: number; has_wide: number;
+	genres: string; services: string; expires_at: string | null; poster_url: string | null; tall_url: string | null; wide_url: string | null;
 }
 
 const ORDER: Record<Sort, string> = { popular: "t.rank", rated: "t.rating DESC, t.rank", newest: "t.year DESC, t.rank" };
 const ON = "o.title_id = t.id AND o.service IN (SELECT value FROM json_each(?1)) AND (o.expires_at IS NULL OR o.expires_at > ?2)";
-export const CARD = `t.id, t.kind, t.name, t.year, t.overview, t.runtime, t.seasons, t.rating, t.genres, t.poster_url IS NOT NULL AS has_poster, t.wide_url IS NOT NULL AS has_wide,
+export const CARD = `t.id, t.kind, t.name, t.year, t.overview, t.runtime, t.seasons, t.rating, t.genres, t.poster_url, t.tall_url, t.wide_url,
 	(SELECT json_group_array(o.service) FROM offers o WHERE ${ON}) AS services, (SELECT max(coalesce(o.expires_at, '9999')) FROM offers o WHERE ${ON}) AS expires_at`;
 export const SHOWN = `EXISTS (SELECT 1 FROM offers o WHERE ${ON})`;
 
 export const toCard = (r: Row): Card => ({
 	id: r.id, kind: r.kind, name: r.name, year: r.year, overview: r.overview, runtime: r.runtime, seasons: r.seasons, rating: r.rating, genres: JSON.parse(r.genres) as string[],
-	services: JSON.parse(r.services) as string[], expiresAt: r.expires_at === "9999" ? null : r.expires_at, hasPoster: r.has_poster === 1, hasWide: r.has_wide === 1,
+	services: JSON.parse(r.services) as string[], expiresAt: r.expires_at === "9999" ? null : r.expires_at, poster: r.poster_url, tall: r.tall_url, wide: r.wide_url,
 });
 
 /** Titles matching everything asked for, in order. */

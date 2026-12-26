@@ -2,8 +2,8 @@
 // the daily job calls it, never a page. Its last few requests of the month are left alone.
 import { ASKED } from "../shared/services.ts";
 
-/** Workers send no client name of their own, and the picture host refuses a request without one. */
-export const CLIENT = "streaming-catalogue/1.0";
+/** Workers send no client name of their own, so one is named here. */
+const CLIENT = "streaming-catalogue/1.0";
 const BASE = "https://api.movieofthenight.com/v4";
 const TIMEOUT_MS = 30_000;
 const KEEP_BACK = 20;

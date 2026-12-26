@@ -1,5 +1,8 @@
 import type { SafeHtml } from "../shared/html.ts";
 
+/** Posters and backdrops: signed links straight to the film API's pictures, which it refuses to a Worker. */
+const PICTURES = "https://cdn.movieofthenight.com";
+
 /** Turnstile on the check page only. Set on every response by handle-request.ts. A new outside host is added here and
  * nowhere else. */
 export function contentSecurityPolicy(o: { turnstile?: boolean } = {}): string {
@@ -9,7 +12,7 @@ export function contentSecurityPolicy(o: { turnstile?: boolean } = {}): string {
 		`script-src 'self'${turnstile}`,
 		"style-src 'self'",
 		"font-src 'self'",
-		"img-src 'self' data:",
+		`img-src 'self' data: ${PICTURES}`,
 		turnstile ? `frame-src${turnstile}` : "frame-src 'none'",
 		"connect-src 'self'",
 		"manifest-src 'self'",

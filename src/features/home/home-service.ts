@@ -27,7 +27,7 @@ export async function homeRows(deps: AppDeps, services: string[]): Promise<Home>
 		row("Highly rated", { kind: "movie", minRating: 82 }, "/browse?sort=rated"),
 	]);
 	// A different one each day, from the week's most popular that are any good and have a picture to fill the screen.
-	const good = [...(rows[0]?.cards ?? []), ...(rows[4]?.cards ?? [])].filter((t) => t.hasWide && t.overview !== "" && (t.rating ?? 0) >= 65).slice(0, 7);
+	const good = [...(rows[0]?.cards ?? []), ...(rows[4]?.cards ?? [])].filter((t) => t.wide !== null && t.overview !== "" && (t.rating ?? 0) >= 65).slice(0, 7);
 	const hero = good[Math.floor(Date.parse(melbourneDay(now)) / DAY_MS) % Math.max(good.length, 1)] ?? null;
 	return { hero, rows: rows.filter((r) => r.cards.length >= FEWEST) };
 }

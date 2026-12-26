@@ -61,7 +61,7 @@ describe("the catalogue", () => {
 		const home = await homeRows(deps, ["netflix"]);
 		expect(home.rows.find((r) => r.name === "Popular this week")?.cards.map((t) => t.id)).toEqual(["3", "1", "2", "5", "4"]);
 		expect(home.rows.map((r) => r.name)).not.toContain("New on your services");
-		expect(home.hero?.hasWide).toBe(true);
+		expect(home.hero?.wide).toContain("/wide/");
 	});
 
 	it("escapes whatever a title is called", async () => {

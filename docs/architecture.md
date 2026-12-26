@@ -16,4 +16,4 @@ One Worker serves everything (`src/index.ts`), with pages made on the server and
 
 **Limits**: the zone's rate limit, 10 suggestions a minute an address, 60 a day a pass, 600 a day for the site.
 
-**Pictures** (`/img/`): fetched from the film API's own CDN once, then kept in R2.
+**Pictures** load in the browser straight from the film API's CDN, by the signed links it gives (good until 2028, and renewed whenever a title is refreshed). Its firewall refuses requests from Workers, so they can't be fetched and kept here. Its plan allows 1 GB a month.

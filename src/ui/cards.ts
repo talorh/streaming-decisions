@@ -5,8 +5,8 @@ import { serviceName } from "../shared/services.ts";
 import { count, runtimeWords } from "../shared/words.ts";
 
 /** The poster, over the name: the name is what's seen until it loads, or if it can't. */
-export const poster = (t: { id: string; name: string; hasPoster: boolean }): SafeHtml =>
-	html`<span class="poster"><b aria-hidden="true">${t.name}</b>${t.hasPoster ? html`<img src="/img/poster/${t.id}" alt="" loading="lazy" decoding="async" width="360" height="540">` : ""}</span>`;
+export const poster = (t: { name: string; poster: string | null }): SafeHtml =>
+	html`<span class="poster"><b aria-hidden="true">${t.name}</b>${t.poster ? html`<img src="${t.poster}" alt="" loading="lazy" decoding="async" width="360" height="540">` : ""}</span>`;
 
 export const serviceDots = (ids: string[], max = 3): SafeHtml =>
 	html`<span class="svcs">${ids.slice(0, max).map((id) => html`<span class="svc s-${id}">${serviceName(id)}</span>`)}${ids.length > max ? html`<span class="svc more">+${ids.length - max}</span>` : ""}</span>`;
