@@ -12,7 +12,7 @@ export const TEST_CONFIG: AppConfig = { turnstileSiteKey: "site-key", turnstileS
 export class Rounds { left: unknown[]; constructor(left: unknown[]) { this.left = left; } }
 
 export class FakeAi {
-	/** The reading of the question, the picks (or `new Rounds([...])`, one for each time it's asked to pick), and the second reading when it differs. Nothing, or an Error, is thrown. */
+	/** The reading of the question, the picks (or `new Rounds([...])`, one for each time it's asked to pick), and the second reading when it differs. A function is called for its answer, once the list is there. Nothing, or an Error, is thrown. */
 	answers: unknown[] = [];
 	asked: Array<{ system: string; question: string }> = [];
 	embedDown = false;
@@ -37,7 +37,7 @@ export class FakeAi {
 		const reading = !system.includes('"picks"');
 		const next = !reading ? (picks instanceof Rounds ? picks.left.shift() : picks) : this.asked.filter((a) => a.system === system).length === 1 ? read : second;
 		if (next === undefined || next instanceof Error) throw next ?? new Error("Workers AI gave no answer");
-		return next;
+		return typeof next === "function" ? (next as () => unknown)() : next;
 	}
 	async embed(texts: string[]) {
 		if (this.embedDown) throw new Error("Workers AI embed didn't answer");

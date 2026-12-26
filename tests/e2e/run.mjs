@@ -15,7 +15,7 @@ const word = process.argv[2];
 const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
 async function fill(deps) {
-	await keep(deps, [...Array.from({ length: 60 }, (_, i) => show(String(i + 1), `Laugh ${i + 1}`)),
+	await keep(deps, [...Array.from({ length: 60 }, (_, i) => show(String(i + 1), `Laugh ${i + 1}`, { cast: [`Comic ${i + 1}`], directors: [`Director ${i + 1}`] })),
 		show("61", "The Long Night", { genres: genres("mystery"), cast: ["Toni Collette"], streamingOptions: { au: [option("stan")] } }),
 		...Array.from({ length: 6 }, (_, i) => show(String(70 + i), `Series ${i}`, { showType: "series", seasonCount: 2, genres: genres("drama") }))]);
 	await saveHot(deps.db, ["1", "2", "3", "4", "5", "6", "7", "8", "70", "71", "72"]);

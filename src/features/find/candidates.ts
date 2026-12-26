@@ -9,8 +9,8 @@ import { SKILLS, type SkillId } from "./skills.ts";
 
 const BY_NAME = 12, BY_PERSON = 18, BY_MEANING = 18, BY_FILTER = 10, IN_SERIES = 6;
 
-/** `meant`: the title being quoted or described, first on the list when it's there. `series`: its sequels and the like, next. */
-export interface Candidates { titles: Card[]; meant: Card | null; series: Card[] }
+/** `meant`: the title being quoted or described, first on the list when it's there. `series`: its sequels and the like, next. `liked`: the one they want others like. */
+export interface Candidates { titles: Card[]; meant: Card | null; series: Card[]; liked: Card | null }
 
 export async function candidates(search: Searches, question: string, f: Filters, skills: SkillId[], orElse: OrElse): Promise<Candidates> {
 	const meant = f.means ? ((await search.called(f.means.name, f.means.year))[0] ?? null) : null;
@@ -22,7 +22,7 @@ export async function candidates(search: Searches, question: string, f: Filters,
 	const first = [...(meant ? [meant] : []), ...series, ...sequels];
 	/** Each once, without the one they want others like. */
 	const listed = (titles: Card[]) => once(titles).filter((t) => t.id === meant?.id || t.id !== liked?.id);
-	if (theirs.length) return { meant, series, titles: listed([...first, ...theirs]) };
+	if (theirs.length) return { meant, series, liked, titles: listed([...first, ...theirs]) };
 	const [near, popular] = await Promise.all([orElse("meaning", search.about(f.meaning ? `${question}. ${f.meaning}` : question, BY_MEANING), []), search.popular(f.genres, BY_FILTER)]);
-	return { meant, series, titles: listed([...first, ...bySkill, ...similar, ...near, ...popular]) };
+	return { meant, series, liked, titles: listed([...first, ...bySkill, ...similar, ...near, ...popular]) };
 }

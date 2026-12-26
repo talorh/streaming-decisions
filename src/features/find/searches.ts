@@ -28,7 +28,7 @@ export function searchesFor(deps: AppDeps, f: Filters, services: string[]) {
 		const place = new Map(ids.map((id, i) => [id, i]));
 		return (await listCards(deps.db, { ...wanted, ids })).sort((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0)).slice(0, most);
 	};
-	const series = async (t: Card, most: number) => inOrder(await seriesOf(deps.db, t.id, searchable(t.name)), allowed, most);
+	const seriesIn = (wanted: Wanted) => async (t: Card, most: number) => inOrder(await seriesOf(deps.db, t.id, searchable(t.name)), wanted, most);
 
 	return {
 		/** Titles called exactly this, the nearest to the year first. One from another era only shares the name. */
@@ -40,7 +40,9 @@ export function searchesFor(deps: AppDeps, f: Filters, services: string[]) {
 		async anyOf(names: string[], most: number): Promise<Card[]> {
 			return inOrder((await titlesCalled(deps.db, names.map(searchable).filter(Boolean))).map((t) => t.id), fits, most);
 		},
-		series,
+		series: seriesIn(allowed),
+		/** Only the ones in its series that fit the rest of what they said. */
+		sameSeries: seriesIn(fits),
 		/** What someone is in or made. None when nobody has that whole name. */
 		async person(name: string, most: number): Promise<Card[]> {
 			const q = searchable(name), person = q ? await personNamed(deps.db, q) : null;

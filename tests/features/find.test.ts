@@ -143,7 +143,7 @@ describe("suggestions", () => {
 
 	it("ranks matches by how well they fit, and keeps others apart in groups that say why", async () => {
 		const { deps, ai, index } = createTestDeps();
-		await keep(deps, ["40", "41", "42", "43", "44", "45"].map((id) => show(id, `Film ${id}`)));
+		await keep(deps, ["40", "41", "42", "43", "44", "45"].map((id) => show(id, `Film ${id}`, { cast: [`Actor ${id}`], directors: [`Director ${id}`] })));
 		index.near = ["40", "41", "42", "43", "44", "45"];
 		ai.answers = [READ, { picks: [{ n: 1, fit: 60, why: "Half of it." }, { n: 2, fit: 96, why: "All of it." }, { n: 3, fit: 20, why: "Same star only." }],
 			more: [{ heading: "More <b>with</b> the star", titles: [3, 2, 4, 4, 99] }, { heading: "Only one left", titles: [3, 5] }, { heading: "Broken" }, { heading: "Two others", titles: [5, 6] }] }];

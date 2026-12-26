@@ -2,6 +2,10 @@
 
 What changed on the site, newest first.
 
+## 27 Dec 2026
+- [Fix] **Find:** A strong match brings the rest of its series, so Happy Gilmore 2 comes with the first one
+- [Enhancement] **Find:** Says when another in the series is on a service you have switched off
+
 ## 26 Dec 2026
 - [Fix] **Find:** Clearing out titles that have left no longer holds up new ones in searches by story
 - [Fix] **Find:** Searches by story take in new titles faster, without the index turning them away

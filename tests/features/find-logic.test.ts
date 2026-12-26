@@ -3,7 +3,7 @@ import { SITE_A_DAY } from "../../src/features/find/ask-service.ts";
 import { childrenWatching } from "../../src/features/find/children.ts";
 import { client } from "../helpers/app.ts";
 import { createTestDeps, Rounds } from "../helpers/fakes.ts";
-import { genres, keep, show } from "../helpers/titles.ts";
+import { genres, keep, option, show } from "../helpers/titles.ts";
 
 const READ = { kind: null, genres: [], avoid: [], max_minutes: null, min_year: null, max_year: null, kids: false, meaning: "A story." };
 const ask = async (deps: Parameters<typeof client>[0], q: string) => ((await (await (await client(deps)).postJson("/api/suggest", { q })).json()) as { data: { html: string } }).data.html;
@@ -74,5 +74,46 @@ describe("the day's limits", () => {
 		const greedy = await client(deps);
 		for (let i = 0; i < SITE_A_DAY + 5; i++) await greedy.postJson("/api/suggest", { q: "anything" });
 		expect((await (await client(deps)).postJson("/api/suggest", { q: "anything" })).status).toBe(200);
+	});
+});
+
+describe("a series stays together", () => {
+	const swing = (id: string, name: string, releaseYear: number, service = "netflix") => show(id, name, { releaseYear, streamingOptions: { au: [option(service)] } });
+	const other = { cast: ["Another"], directors: ["Else"] };
+	const asks = async (deps: Parameters<typeof client>[0], q: string, services = "netflix") => ((await (await (await client(deps, { services })).postJson("/api/suggest", { q })).json()) as { data: { html: string } }).data.html;
+	const shown = (page: string) => [...page.matchAll(/class="pick" href="\/title\/(\d+)"/g)].map((m) => m[1]);
+	const picking = (list: () => string, wanted: Array<[string, number]>) => ({ picks: wanted.map(([name, fit]) => ({ n: Number(list().match(new RegExp(`(\\d+)\\. ${name} \\(`))?.[1]), fit, why: "Good." })) });
+
+	it("adds the first film when the AI only picks the second, but not one it scored low or one the question rules out", async () => {
+		const { deps, ai } = createTestDeps();
+		await keep(deps, [swing("1", "Swing", 1996), swing("2", "Swing 2", 2025)]);
+		const go = async (read: object, wanted: Array<[string, number]>) => {
+			ai.asked = [];
+			ai.answers = [{ ...READ, similar: ["Swing 2", "Swing"], ...read }, () => picking(() => ai.list, wanted)];
+			return shown(await asks(deps, "golf movie comedy"));
+		};
+		expect(await go({}, [["Swing 2", 95]])).toEqual(["2", "1"]);
+		expect(await go({}, [["Swing 2", 95], ["Swing", 20]])).toEqual(["2"]);
+		expect(await go({ min_year: 2020 }, [["Swing 2", 95]])).toEqual(["2"]);
+		expect(await go({ like: { name: "Swing", year: 1996 } }, [["Swing 2", 95]])).toEqual(["2"]);
+		expect(await go({}, [["Swing 2", 55]])).toEqual(["2"]);
+	});
+
+	it("never pushes out the AI's own picks", async () => {
+		const { deps, ai } = createTestDeps();
+		await keep(deps, [swing("1", "Swing", 1996), swing("2", "Swing 2", 2025), ...["A", "B", "C", "D"].map((n, i) => show(String(i + 3), `Other ${n}`, other))]);
+		ai.answers = [{ ...READ, similar: ["Swing 2", "Other A", "Other B", "Other C", "Other D"] }, () => picking(() => ai.list, [["Swing 2", 95], ["Other A", 90], ["Other B", 80], ["Other C", 75], ["Other D", 60]])];
+		expect(shown(await asks(deps, "golf movie comedy"))).toEqual(["2", "3", "4", "5", "6"]);
+	});
+
+	it("says when another in the series is on a service that's switched off", async () => {
+		const { deps, ai } = createTestDeps();
+		await keep(deps, [swing("1", "Swing", 1996, "binge"), swing("2", "Swing 2", 2025)]);
+		ai.answers = [{ ...READ, similar: ["Swing 2"] }, () => picking(() => ai.list, [["Swing 2", 95]])];
+		const page = await asks(deps, "golf movie comedy");
+		expect(shown(page)).toEqual(["2"]);
+		expect(page).toMatch(/href="\/title\/1">Swing<\/a> \(1996\) is on Binge/);
+		ai.asked = [];
+		expect(await asks(deps, "golf movie comedy", "netflix.binge")).not.toContain("switched off");
 	});
 });

@@ -11,6 +11,7 @@ import { pickTitles } from "./pick-titles.ts";
 import { orElse } from "./or-else.ts";
 import { readQuestion } from "./read-question.ts";
 import { searchesFor } from "./searches.ts";
+import { SEQUEL_FIT, switchedOff, withSeries } from "./series-together.ts";
 import { SKILLS, skillsFor } from "./skills.ts";
 import { clearOldUse, countUse, SITE } from "./usage-repository.ts";
 
@@ -18,12 +19,12 @@ import { clearOldUse, countUse, SITE } from "./usage-repository.ts";
 export interface Pick { title: Card; why: string; fit: number | null }
 /** Others they might like, and what connects them to the question. */
 export interface Group { heading: string; titles: Card[] }
-/** `missing`: the title both readings say is meant, when it isn't on the services that are on. */
-export interface Suggestions { picks: Pick[]; more: Group[]; byAi: boolean; missing: string | null }
+/** `missing`: the title both readings say is meant, when it isn't on the services that are on. `off`: others in the best match's series, on services that are switched off. */
+export interface Suggestions { picks: Pick[]; more: Group[]; byAi: boolean; missing: string | null; off: Card[] }
 
 /** A day's suggestions: one visitor's, and the whole site's (what the AI can cost has a ceiling whoever is asking). */
 export const A_VISITOR_A_DAY = 60, SITE_A_DAY = 300;
-const MOST_PICKS = 5, FALLBACK_PICKS = 6, MOST_SEQUELS = 2, MEANT_FIT = 90, SEQUEL_FIT = 75, WORST_FIT = 50, MOST_GROUPS = 3, IN_A_GROUP = 4;
+const MOST_PICKS = 5, FALLBACK_PICKS = 6, MOST_SEQUELS = 2, MEANT_FIT = 90, WORST_FIT = 50, MOST_GROUPS = 3, IN_A_GROUP = 4;
 const OPEN: Filters = { kind: null, genres: [], avoid: [], max_minutes: null, min_year: null, max_year: null, kids: false, person: null, means: null, similar: [], like: null, skills: [], meaning: "" };
 
 async function countToday(deps: AppDeps, passId: string): Promise<void> {
@@ -42,15 +43,20 @@ export async function suggest(deps: AppDeps, question: string, services: string[
 	const filters = { ...read.filters, kids: read.filters.kids || (!read.sure && childrenWatching(question)) };
 	const skills = skillsFor(filters);
 	const search = searchesFor(deps, filters, services);
-	const { titles: start, meant, series } = await candidates(search, question, filters, skills, orElse);
+	const { titles: start, meant, series, liked } = await candidates(search, question, filters, skills, orElse);
 	const missing = read.sure && !meant && !filters.kids ? (filters.means?.name ?? null) : null;
 	const asked = [`What they said: ${question}`, `Children watching: ${filters.kids ? "yes" : "not mentioned"}`,
 		...skills.map((id) => `Advice for this kind of question: ${SKILLS[id].how}`),
 		meant ? `They may mean number 1, ${meant.name}. If its story fits what they said, it scores highest. If another on the list fits every detail better, score that higher.` : ""].filter(Boolean).join("\n");
 	const said = await orElse("pick", pickTitles(deps, search, asked, start, began, orElse), null);
-	const picks = said ? withMeant(chosen(said.picks, said.titles), read.sure ? meant : null, series) : [];
-	if (said) return { picks, more: grouped(said.more, said.titles, picks), byAi: true, missing };
-	return { picks: start.slice(0, FALLBACK_PICKS).map((title) => ({ title, why: clip(title.overview, 130), fit: null })), more: [], byAi: false, missing };
+	if (said) {
+		const own = withMeant(chosen(said.picks, said.titles), read.sure ? meant : null, series);
+		const leave = new Set([...said.picks.filter((p) => p.fit < WORST_FIT).flatMap((p) => said.titles[p.n - 1]?.id ?? []), ...(liked ? [liked.id] : [])]);
+		const picks = await orElse("series", withSeries(search, own, leave, MOST_PICKS), own);
+		const off = await orElse("switched off", switchedOff(deps, filters, services, picks, leave), []);
+		return { picks, more: grouped(said.more, said.titles, picks), byAi: true, missing, off };
+	}
+	return { picks: start.slice(0, FALLBACK_PICKS).map((title) => ({ title, why: clip(title.overview, 130), fit: null })), more: [], byAi: false, missing, off: [] };
 }
 
 /** A title both readings named is always the first pick, and its sequels are always among the rest. */
