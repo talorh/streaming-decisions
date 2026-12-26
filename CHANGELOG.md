@@ -3,6 +3,7 @@
 What changed on the site, newest first.
 
 ## 26 Dec 2026
+- [Enhancement] **Titles:** More like this goes by the story, genres, people and series, not just what's popular
 - [Feature] **Titles:** A button finds the trailer on YouTube
 - [Enhancement] **Catalogue:** Added the films and series about basketball
 - [Fix] **Catalogue:** The nightly update no longer misses changes on busy days, and catches up after a gap

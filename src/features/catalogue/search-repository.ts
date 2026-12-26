@@ -35,6 +35,13 @@ export async function seriesOf(db: D1Database, id: string, name: string): Promis
 	return results.map((r) => r.id);
 }
 
+/** The ids of titles that share people with this one, and how many. */
+export async function sharingPeople(db: D1Database, id: string): Promise<Map<string, number>> {
+	const { results } = await db.prepare(`SELECT p.title_id AS id, count(*) AS n FROM people q JOIN people p ON p.search = q.search WHERE q.title_id = ?1 AND p.title_id <> ?1
+		GROUP BY p.title_id ORDER BY n DESC LIMIT 80`).bind(id).all<{ id: string; n: number }>();
+	return new Map(results.map((r) => [r.id, r.n]));
+}
+
 export async function titlesWith(db: D1Database, person: string, services: string[], now: Date, limit = 40): Promise<Card[]> {
 	const { results } = await db.prepare(`SELECT ${CARD} FROM people p JOIN titles t ON t.id = p.title_id WHERE p.search = ?3 AND ${SHOWN} ORDER BY t.rank LIMIT ?4`)
 		.bind(JSON.stringify(services), now.toISOString(), person, limit).all<Row>();

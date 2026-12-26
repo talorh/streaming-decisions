@@ -22,6 +22,8 @@ One Worker serves everything (`src/index.ts`), with pages made on the server and
 
 The **skills** (`skills.ts`) each cover one kind of question: clue, like, family, kids, mood, star, series. Add one there: when it applies, how to choose, and what to look for first. Every search (`searches.ts`) keeps to services that are on, and to family and animation titles when children are mentioned, whatever the AI asks for. Each part can fail and there's still an answer.
 
+**More like this** (`src/features/title/more-like.ts`): the index's closest stories, titles sharing people, and the series, scored together. No AI call, so the page stays quick.
+
 **The AI models** are named in `src/platform/workers-ai.ts`: one that thinks for reading, without thinking for picking, and a backup. `node --no-warnings scripts/ask-eval.mjs` measures them on known jokes, quotes and wishes: run it before changing a model or a prompt.
 
 **Limits**: the zone's rate limit, 10 suggestions a minute an address, 60 a day a pass, 300 a day for the site.

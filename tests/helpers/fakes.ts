@@ -36,6 +36,8 @@ export class FakeIndex {
 	saved: IndexedTitle[] = [];
 	async save(titles: IndexedTitle[]) { this.saved.push(...titles); }
 	async closest() { return this.near; }
+	async like() { if (this.down) throw new Error("Vectorize didn't answer"); return this.near; }
+	down = false;
 }
 const NONE: FilmPage = { shows: [], changes: [], next: null };
 export class FakeFilms {
