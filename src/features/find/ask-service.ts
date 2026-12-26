@@ -7,7 +7,7 @@ import type { Card } from "../catalogue/catalogue-repository.ts";
 import type { Filters, Picked, PickedGroup } from "./ask-prompts.ts";
 import { candidates } from "./candidates.ts";
 import { childrenWatching } from "./children.ts";
-import { type Idea, moreIdeas } from "./more-ideas.ts";
+import { type Idea, moreIdeas, withStar } from "./more-ideas.ts";
 import { pickTitles } from "./pick-titles.ts";
 import { orElse } from "./or-else.ts";
 import { readQuestion } from "./read-question.ts";
@@ -55,7 +55,8 @@ export async function suggest(deps: AppDeps, question: string, services: string[
 		const leave = new Set([...said.picks.filter((p) => p.fit < WORST_FIT).flatMap((p) => said.titles[p.n - 1]?.id ?? []), ...(liked ? [liked.id] : [])]);
 		const picks = await orElse("series", withSeries(search, own, leave, MOST_PICKS), own);
 		const off = await orElse("switched off", switchedOff(deps, filters, services, picks, leave), []);
-		return { picks, more: grouped(ideas, said, [...picks.map((p) => p.title.id), ...(liked ? [liked.id] : [])]), byAi: true, missing, off };
+		const all = await orElse("star", withStar(search, ideas, picks), ideas);
+		return { picks, more: grouped(all, said, [...picks.map((p) => p.title.id), ...(liked ? [liked.id] : [])]), byAi: true, missing, off };
 	}
 	return { picks: start.slice(0, FALLBACK_PICKS).map((title) => ({ title, why: clip(title.overview, 130), fit: null })), more: [], byAi: false, missing, off: [] };
 }

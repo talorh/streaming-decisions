@@ -38,6 +38,18 @@ describe("other ideas", () => {
 		expect(rows(await ask(deps))[0]).toEqual(["More with Sandy Adams", "30", "31", "32"]);
 	});
 
+	it("add a row for the star two of the best matches share, from the cast lists and without documentaries", async () => {
+		const sandy = { cast: ["Sandy Adams", "Else"], directors: ["Else"] };
+		const { deps, ai } = await setUp([show("30", "Swim", sandy), show("31", "Wed", sandy), show("32", "Dad", sandy), show("33", "Golfer", sandy), show("34", "Golfer 2", sandy), show("35", "About Sandy", { ...sandy, genres: genres("documentary") })]);
+		const best = (...names: string[]) => () => ({ picks: names.map((name) => ({ n: Number(ai.list.match(new RegExp(`(\\d+)\\. ${name} \\(`))?.[1]), fit: 95, why: "Good." })) });
+		ai.ideas = { groups: [{ heading: "Silly sports teams", titles: named("Pins", "Dodge", "Big Whistle") }, { heading: "Mates behaving badly", titles: named("Clown", "Old Pals", "Hoop Dream") }] };
+		ai.answers = [{ ...READ, similar: ["Golfer", "Golfer 2"] }, best("Golfer", "Golfer 2")];
+		expect(rows(await ask(deps))).toEqual([["Silly sports teams", "2", "3", "4"], ["More with Sandy Adams", "30", "31", "32"], ["Mates behaving badly", "6", "8", "5"]]);
+		ai.asked = [];
+		ai.answers = [{ ...READ, similar: ["Golfer", "Golfer 2"] }, best("Fairway")];
+		expect((await ask(deps))).not.toContain("More with");
+	});
+
 	it("keep to what the question rules out, and to children's titles for children", async () => {
 		const { deps, ai } = await setUp([show("40", "Gory", { ...alone("40"), genres: genres("horror") }), show("41", "Kind Bear", { ...alone("41"), genres: genres("family") })]);
 		ai.ideas = { groups: [{ heading: "All sorts", titles: named("Gory", "Pins", "Dodge", "Clown", "Kind Bear") }, { heading: "More of them", titles: named("Old Pals", "Hoop Dream", "Cold Case") }] };
