@@ -38,8 +38,9 @@ export function seriesNames(name: string): string[] {
 /** The ids of the others in a title's series, oldest first: names that start the same way, with someone in common (so
  * "Up" doesn't bring "Up in the Air"). */
 export async function seriesOf(db: D1Database, id: string, name: string): Promise<string[]> {
-	const { results } = await db.prepare(`SELECT t.id FROM titles t WHERE t.id <> ?1 AND EXISTS (SELECT 1 FROM json_each(?2) n WHERE (t.search = n.value AND t.search <> ?3) OR ${startsWith("t.search", "n.value || ' '")})
-		AND EXISTS (SELECT 1 FROM people p JOIN people q ON q.search = p.search WHERE p.title_id = t.id AND q.title_id = ?1) ORDER BY t.year LIMIT 12`).bind(id, JSON.stringify(seriesNames(name)), searchable(name)).all<{ id: string }>();
+	const [own = "", first = own] = seriesNames(name);
+	const { results } = await db.prepare(`SELECT t.id FROM titles t WHERE t.id <> ?1 AND ((t.search IN (?2, ?4) AND t.search <> ?3) OR ${startsWith("t.search", "?2 || ' '")} OR ${startsWith("t.search", "?4 || ' '")})
+		AND EXISTS (SELECT 1 FROM people p JOIN people q ON q.search = p.search WHERE p.title_id = t.id AND q.title_id = ?1) ORDER BY t.year LIMIT 12`).bind(id, own, searchable(name), first).all<{ id: string }>();
 	return results.map((r) => r.id);
 }
 

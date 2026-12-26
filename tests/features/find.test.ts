@@ -39,6 +39,14 @@ describe("searching for something by name", () => {
 		expect(films).toContain("Hugh Grant on your services");
 		expect(films).toContain("/title/2");
 		expect(films).not.toContain("/title/7");
+		// What's on another service too isn't "switched off", however many come first.
+		await keep(deps, Array.from({ length: 30 }, (_, i) => show(String(100 + i), `Winter ${i}`, { rating: 90, streamingOptions: { au: [option("netflix"), option("binge")] } })));
+		expect(await page("winter")).not.toContain("switched off");
+		// Words that describe go to the AI, even when a film that's off has that name, and so does what nobody's in.
+		await keep(deps, [show("8", "Scary Movie", { streamingOptions: { au: [option("binge")] } }), show("9", "Finding Nemo", { cast: ["Nobody"], streamingOptions: { au: [option("binge")] } }), show("10", "Quiet Days", { cast: ["Miyari Nemoto"] })]);
+		expect(await page("scary movie")).toContain("data-ask");
+		expect(await page("Hugh Grant shows", "stan")).toContain("data-ask");
+		expect(await page("nemo")).toMatch(/switched off[\s\S]*title\/9"/);
 	});
 
 	it("tells a description from a name", async () => {

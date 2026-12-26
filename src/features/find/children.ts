@@ -8,13 +8,22 @@ const NOT_THERE = [
 	/\bteen(age|aged)? (kids|children)\b/gi,
 ];
 const CHILDREN = /\b(kids|children|toddlers?|pre-?schoolers?|little ones?|kid[- ]friendly|(my|our) (kid|child))\b/i;
+/** Each number has to be told from the next by something, so a long run of digits is read only once. */
 const AGES = [
-	/((?:\d{1,2}(?:\s*(?:,|&|and|or|to|-)\s*|[\s-]*))+)(?:(?:years?|yrs?)[\s-]*olds?|y\/?o)\b/gi,
-	/\b(?:son|daughter|boy|girl|nephew|niece|grandson|granddaughter|he|she)(?:'s| is| just turned| turns| turning| who's| aged)+ (\d{1,2})\b(?! ?(?:%|hours?|hrs?|min))/gi,
+	/(?<!\d)(\d{1,2}(?:[\s,&-]+(?:(?:and|or|to)\s+)?\d{1,2})*)[\s-]*(?:(?:years?|yrs?)[\s-]*olds?|y\/?o)\b/gi,
+	/\b(?:son|daughter|boy|girl|nephew|niece|grandson|granddaughter)(?:,? (?:he|she))?(?:'s| is| just turned| turns| turning| who's| aged)+ (\d{1,2})\b(?! ?(?:%|hours?|hrs?|min|feet|foot|metres?|years older))/gi,
+	// "He" and "she" can be someone in the story ("she's 8 months pregnant"), so only an age on its own counts.
+	/\b(?:he|she)(?:'s| is| just turned| turns) (\d{1,2})(?= ?(?:$|[,.;!?)]|and\b|but\b|years? old\b))/gi,
 ];
+/** Any sign of a child in the family. */
+const MENTIONED = /\b(kids?|child|children|toddlers?|sons?|daughters?|nephews?|nieces?|grand(son|daughter|child|children|kids?)s?|(my|our|the) (boys?|girls?)|little ones?|bab(y|ies)|pre-?schoolers?|famil(y|ies))\b/i;
 
 export function childrenWatching(question: string): boolean {
-	const said = NOT_THERE.reduce((text, away) => text.replace(away, " "), question);
+	// Phones type a curly apostrophe.
+	const said = NOT_THERE.reduce((text, away) => text.replace(away, " "), question.replaceAll("’", "'"));
 	const ages = AGES.flatMap((age) => [...said.matchAll(age)]).flatMap((m) => (m[1] ?? "").match(/\d{1,2}/g) ?? []).map(Number);
 	return CHILDREN.test(said) || ages.some((age) => age <= OLDEST);
 }
+
+/** Whether a child is mentioned at all, there or not: enough to go by one reading that says they're watching. */
+export const childrenMentioned = (question: string): boolean => MENTIONED.test(question) || childrenWatching(question);

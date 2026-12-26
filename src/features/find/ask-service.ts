@@ -66,7 +66,7 @@ export async function suggest(deps: AppDeps, question: string, services: string[
 		const [off, ideas] = await Promise.all([orElse("switched off", switchedOff(deps, filters, services, picks, leave), []), orElse("ideas", arrange(deps, question, filters, seen, named, said.titles), { rows: [], star: null })]);
 		const more = await otherIdeas(deps, search, ideas, { picks, about: meant ?? liked, known: named, liked, services, passId });
 		// "Harry Potter" isn't missing when his films are the matches.
-		const found = missing && picks.some((p) => seriesNames(p.title.name).includes(searchable(missing.name)));
+		const found = missing && !missing.card && picks.some((p) => seriesNames(p.title.name).slice(1).includes(searchable(missing.name)));
 		return { picks, more, byAi: true, missing: found ? null : missing, off };
 	}
 	return { picks: start.slice(0, FALLBACK_PICKS).map((title) => ({ title, why: clip(title.overview, 130), fit: null })), more: [], byAi: false, missing, off: [] };
@@ -78,7 +78,9 @@ function withMeant(picks: Pick[], meant: Card | null, series: Card[]): Pick[] {
 	const had = (t: Card) => picks.find((p) => p.title.id === t.id);
 	const said = had(meant) ?? { title: meant, why: "This sounds like the one you mean.", fit: MEANT_FIT };
 	const first = { ...said, fit: Math.max(said.fit ?? 0, MEANT_FIT) };
-	const sequels = series.slice(0, MOST_SEQUELS).map((t) => had(t) ?? { title: t, why: clip(t.overview, 130), fit: SEQUEL_FIT });
+	// The ones it picked, then the oldest of the rest.
+	const picked = series.filter(had), rest = series.filter((t) => !had(t)).slice(0, Math.max(0, MOST_SEQUELS - picked.length));
+	const sequels = [...picked, ...rest].slice(0, MOST_PICKS - 1).map((t) => had(t) ?? { title: t, why: clip(t.overview, 130), fit: SEQUEL_FIT });
 	// When it's the title in the joke, anything that fits less well isn't a match, only something like it.
 	const others = picks.filter((p) => p.title.id !== meant.id && (p.fit ?? 0) > (had(meant)?.fit ?? 0) && !sequels.some((s) => s.title.id === p.title.id)).slice(0, MOST_PICKS - 1 - sequels.length);
 	return [first, ...[...sequels, ...others].sort((a, b) => (b.fit ?? 0) - (a.fit ?? 0))];

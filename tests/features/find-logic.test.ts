@@ -13,8 +13,14 @@ const means = (name: string, year: number | null = null) => ({ ...READ, means: {
 
 describe("who's watching", () => {
 	it("knows young children from teenagers, grown ups and children who aren't there", () => {
-		for (const q of ["something for the kids", "a film my 7 year old will like", "ages 5 and 9 year olds", "toddler friendly", "our 4-year-old and Nan", "the little ones are up", "my 9yo and me", "5 y/o who loves trucks", "my son is 8 and loves dinosaurs", "daughter turning 6"]) expect([q, childrenWatching(q)]).toEqual([q, true]);
-		for (const q of ["my 15 year old loves horror", "Nan is an 80 year old", "something scary once the kids are in bed", "date night without the kids", "no kids tonight", "the children are asleep", "a 10 year old whisky heist", "my son is 17", "she's 40 and loves a romance", "the sequel is 2 hours"]) expect([q, childrenWatching(q)]).toEqual([q, q.includes("whisky")]);
+		for (const q of ["something for the kids", "a film my 7 year old will like", "ages 5 and 9 year olds", "toddler friendly", "our 4-year-old and Nan", "the little ones are up", "my 9yo and me", "5 y/o who loves trucks", "my son is 8 and loves dinosaurs", "daughter turning 6", "my son, he’s 9", "scary film for my daughter, she’s 7", "for kids aged 5, 7 and 9 years old"]) expect([q, childrenWatching(q)]).toEqual([q, true]);
+		for (const q of ["my 15 year old loves horror", "Nan is an 80 year old", "something scary once the kids are in bed", "date night without the kids", "no kids tonight", "the children are asleep", "a 10 year old whisky heist", "my son is 17", "she's 40 and loves a romance", "the sequel is 2 hours", "a comedy where she's 8 months pregnant", "a romance where he is 10 years older than her", "thriller where he's 5 days from retirement"]) expect([q, childrenWatching(q)]).toEqual([q, q.includes("whisky")]);
+	});
+
+	it("isn't held up by a long run of digits", () => {
+		const began = performance.now();
+		for (const q of ["1".repeat(1000), "1 ".repeat(500), `1${" ".repeat(998)}`, "he's ".repeat(200)]) childrenWatching(q);
+		expect(performance.now() - began).toBeLessThan(200);
 	});
 
 	it("a film about children isn't one for children, unless the AI says they're watching", async () => {
@@ -31,15 +37,16 @@ describe("who's watching", () => {
 });
 
 describe("two readings together", () => {
-	const both = async (a: object, b: object) => {
+	const both = async (a: object, b: object, question = "anything") => {
 		const { deps } = createTestDeps(), left = [{ ...READ, ...a }, { ...READ, ...b }];
-		return (await readQuestion({ ...deps, ai: { ...deps.ai, json: async () => left.shift() } }, "anything")).filters;
+		return (await readQuestion({ ...deps, ai: { ...deps.ai, json: async () => left.shift() } }, question)).filters;
 	};
-	it("one reading's children don't count when both know the title, but do when neither does", async () => {
+	it("one reading's children count only when the question mentions any", async () => {
 		const ring = { means: { name: "Ring Quest", year: 2003 } };
 		expect((await both({ ...ring, kids: true }, ring)).kids).toBe(false);
 		expect((await both({ ...ring, kids: true }, { ...ring, kids: true })).kids).toBe(true);
-		expect((await both({ kids: true }, {})).kids).toBe(true);
+		expect((await both({ kids: true }, {})).kids).toBe(false);
+		expect((await both({ ...ring, kids: true }, ring, "my 6 year old wants the one with the ring")).kids).toBe(true);
 	});
 	it("goes by the first two of three, so one that never comes back costs nothing", async () => {
 		const { deps } = createTestDeps(), saw = { ...READ, means: { name: "Saw", year: 2004 } };
@@ -50,6 +57,7 @@ describe("two readings together", () => {
 	});
 	it("doesn't rule out what the other reading says they asked for", async () => {
 		expect((await both({ genres: ["horror"] }, { avoid: ["horror", "war"] })).avoid).toEqual(["war"]);
+		expect((await both({ genres: ["comedy", "romance"] }, { avoid: ["romance"] })).avoid).toEqual(["romance"]);
 		expect((await both({ avoid: ["horror"] }, { genres: ["horror"] })).avoid).toEqual([]);
 	});
 });
@@ -93,6 +101,22 @@ describe("the order and the reasons", () => {
 		const page = await ask(deps, "yer a wizard");
 		expect(page).toContain("/title/1");
 		expect(page).not.toContain("That sounds like");
+	});
+
+	it("still says the first film is missing when a sequel is the match", async () => {
+		const { deps, ai } = createTestDeps();
+		await keep(deps, [show("2", "Trapped II", { releaseYear: 2005 })]);
+		ai.answers = [{ ...means("Trapped", 2004), similar: ["Trapped II"] }, { picks: [{ n: 1, fit: 60, why: "Close." }] }];
+		expect(await ask(deps, "wakes up chained in a bathroom")).toContain("we can't find it on your services");
+	});
+
+	it("keeps the sequel the AI picked, not only the oldest ones", async () => {
+		const { deps, ai } = createTestDeps();
+		await keep(deps, ["Boxer", "Boxer II", "Boxer III", "Boxer IV"].map((n, i) => show(String(i + 1), n, { releaseYear: 1980 + i })));
+		const number = (name: string) => Number(ai.list.match(new RegExp(`(\\d+)\\. ${name} \\(`))?.[1]);
+		ai.answers = [means("Boxer IV", 1983), () => ({ picks: [{ n: number("Boxer IV"), fit: 98, why: "That one." }, { n: number("Boxer III"), fit: 85, why: "The one before." }] })];
+		const page = await ask(deps, "fights the russian");
+		expect([...page.matchAll(/class="pick" href="\/title\/(\d)"/g)].map((m) => m[1]).slice(0, 2)).toEqual(["4", "3"]);
 	});
 
 	it("doesn't take a film with the same name from another era for the one that's meant", async () => {

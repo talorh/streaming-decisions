@@ -2,7 +2,7 @@
 import type { AppDeps } from "../../app/deps.ts";
 import { SERVICES } from "../../shared/services.ts";
 import { searchable } from "../../shared/words.ts";
-import type { Card } from "../catalogue/catalogue-repository.ts";
+import { type Card, listCards } from "../catalogue/catalogue-repository.ts";
 import { personNamed, titlesNamed, titlesWith } from "../catalogue/search-repository.ts";
 
 /** `off`: more of them that are only on services that are switched off. */
@@ -21,16 +21,19 @@ export async function directMatches(deps: AppDeps, asked: string, services: stri
 	/** What `find` finds on their services, and what's only on the rest. */
 	const both = async (find: (on: string[]) => Promise<Card[]>) => {
 		const [titles, elsewhere] = await Promise.all([find(services), others.length ? find(others) : []]);
-		return { titles, off: elsewhere.filter((t) => !titles.some((x) => x.id === t.id)).slice(0, MOST_OFF) };
+		const here = new Set((await listCards(deps.db, { services, now, ids: elsewhere.map((t) => t.id), limit: elsewhere.length })).map((t) => t.id));
+		return { titles, off: elsewhere.filter((t) => !here.has(t.id)).slice(0, MOST_OFF) };
 	};
 	const named = await both((on) => titlesNamed(deps.db, q, on, now)), titles = named.titles;
 	const called = (t: Card) => searchable(t.name) === q;
-	if (titles.some(called) || named.off.some(called)) return { person: null, ...named };
+	const describes = DESCRIBING.test(q) && words > 1;
+	// "Scary movie" is more likely a wish than the film of that name, when the film is on a service that's off.
+	if (titles.some(called) || (!describes && named.off.some(called))) return { person: null, ...named };
 	const [, theirs, films] = q.match(WORK) ?? [], maker = theirs ? await personNamed(deps.db, theirs) : null;
-	if (maker && maker.search === theirs) return { person: maker.name, ...(await both(async (on) => (await titlesWith(deps.db, maker.search, on, now)).filter((t) => (t.kind === "movie") === Boolean(films)))) };
-	const describes = DESCRIBING.test(q);
-	const person = describes ? null : await personNamed(deps.db, q);
+	const work = maker?.search === theirs && maker ? await both(async (on) => (await titlesWith(deps.db, maker.search, on, now)).filter((t) => (t.kind === "movie") === Boolean(films))) : null;
+	if (maker && work?.titles.length) return { person: maker.name, ...work };
+	const person = DESCRIBING.test(q) ? null : await personNamed(deps.db, q);
 	// A full name is that person. Part of one ("tom") only counts when no title has it.
-	if (person && (person.search === q || !titles.length)) return { person: person.name, ...(await both((on) => titlesWith(deps.db, person.search, on, now))) };
-	return titles.length && !(describes && words > 1) ? { person: null, ...named } : null;
+	if (person && (person.search === q || !(titles.length || named.off.length))) return { person: person.name, ...(await both((on) => titlesWith(deps.db, person.search, on, now))) };
+	return (titles.length || named.off.length) && !describes ? { person: null, ...named } : null;
 }

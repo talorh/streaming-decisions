@@ -12,6 +12,8 @@ What changed on the site, newest first.
 - [Fix] **Find:** When you quote one film, others with the same star are listed as other ideas, not as matches
 - [Fix] **Find:** Understands "my 9yo" and "my son is 8"
 - [Fix] **Titles:** An empty More like this is never kept
+- [Fix] **Find:** A very long number in the search box can no longer tie the site up
+- [Fix] **Find:** "Someone's shows" with none on your services goes to suggestions instead of a dead end
 - [Enhancement] **Find:** "You might also like" has better known titles with a real reason, not just whatever sounds similar
 - [Fix] **Find:** A strong match brings the rest of its series, so Happy Gilmore 2 comes with the first one
 - [Enhancement] **Find:** Says when another in the series is on a service you have switched off
