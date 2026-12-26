@@ -12,7 +12,13 @@ One Worker serves everything (`src/index.ts`), with pages made on the server and
 
 **The search index** (`src/jobs/index-titles.ts`, every 15 minutes): titles that are new or changed go into Vectorize through bge-m3.
 
-**A suggestion** (`src/features/find/ask-service.ts`, `candidates.ts`): the AI reads the question twice at once into filters, and names the title it's quoting or joking about and others like it; those are looked up, the index finds titles close in meaning and the filters find popular ones, all on services that are on; the AI picks from that numbered list. It can't name a title that isn't on it. When children are mentioned, only family and animation titles are on the list. Each part can fail and there's still an answer.
+**A suggestion** (`src/features/find/ask-service.ts`):
+
+1. The AI reads the question twice at once (`read-question.ts`): filters, the title it's quoting or joking about, a title they want more like, and which skills apply.
+2. Code makes the first list (`candidates.ts`): that title and its sequels, what the skills look for, titles close in meaning, and popular ones that fit.
+3. The AI picks from the numbered list (`pick-titles.ts`) with the skills' advice. It can search again, twice at most, by title, person, story or genre.
+
+The **skills** (`skills.ts`) each cover one kind of question: clue, like, family, kids, mood, star, series. Add one there: when it applies, how to choose, and what to look for first. Every search (`searches.ts`) keeps to services that are on, and to family and animation titles when children are mentioned, whatever the AI asks for. Each part can fail and there's still an answer.
 
 **The AI models** are named in `src/platform/workers-ai.ts`: one that thinks for reading, without thinking for picking, and a backup. `node --no-warnings scripts/ask-eval.mjs` measures them on known jokes, quotes and wishes: run it before changing a model or a prompt.
 

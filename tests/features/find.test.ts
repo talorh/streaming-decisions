@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { directMatches } from "../../src/features/find/find-service.ts";
 import { client } from "../helpers/app.ts";
-import { createTestDeps } from "../helpers/fakes.ts";
+import { createTestDeps, Rounds } from "../helpers/fakes.ts";
 import { genres, keep, option, show } from "../helpers/titles.ts";
 
 const ON = ["netflix", "stan"];
@@ -90,11 +90,77 @@ describe("suggestions", () => {
 		const page = await ask("netflix", { name: "SAW!", year: 2010 });
 		expect(page.indexOf("/title/5")).toBeGreaterThan(-1);
 		expect(page.indexOf("/title/5")).toBeLessThan(page.indexOf("Like it."));
-		expect(ai.list).toMatch(/1\. Saw[\s\S]*2\. Funny Girl/);
+		expect(ai.list).toMatch(/1\. Saw \(film, 2010[\s\S]*\d\. Funny Girl/);
 		const without = await ask("stan", { name: "Saw", year: 2010 });
 		expect(without).toContain("That sounds like <strong>Saw</strong>, but we can't find it on your services.");
 		expect(without).not.toContain("/title/5");
 		expect(page).not.toContain("That sounds like");
+	});
+
+	it("follows the title that's meant with its sequels, even when the AI passes over them", async () => {
+		const { deps, ai } = createTestDeps();
+		const sandler = { cast: ["Adam Sandler"] };
+		await keep(deps, [show("20", "Happy Gilmore 2", { ...sandler, releaseYear: 2025 }), show("21", "Happy Gilmore", { ...sandler, releaseYear: 1996 }), show("22", "Happy Gilmore Golf Special", { cast: ["Someone Else"], directors: ["Another"] }), ...catalogue()]);
+		const ask = async (name: string, services = "netflix") => {
+			ai.asked = [];
+			ai.answers = [{ ...READ, means: { name, year: null } }, { picks: [{ n: 1, why: "The one you mean." }] }];
+			const page = await answer(await (await client(deps, { services })).postJson("/api/suggest", { q: "failed hockey player turns golf pro" }));
+			return [...page.matchAll(/href="\/title\/(\d+)"/g)].map((m) => m[1]);
+		};
+		expect(await ask("Happy Gilmore")).toEqual(["21", "20"]);
+		expect(await ask("Happy Gilmore 2")).toEqual(["20", "21"]);
+		expect(await ask("Saw")).toEqual(["5"]);
+	});
+
+	it("uses the skill for the kind of question: its advice, and what it knows to look for", async () => {
+		const { deps, ai } = createTestDeps();
+		const by = (name: string) => ({ cast: [name], directors: ["Nobody Else"], genres: genres("drama") });
+		await keep(deps, [show("30", "Golf Mad", by("Adam Sandler")), show("31", "School Mad", by("Adam Sandler")), show("32", "Unrelated", by("Someone"))]);
+		const list = async (reading: object, q = "a question") => {
+			ai.asked = [];
+			ai.answers = [{ ...READ, ...reading }, { picks: [{ n: 1, why: "Yes." }] }];
+			await (await client(deps)).postJson("/api/suggest", { q });
+			return ai.list;
+		};
+		expect(await list({ means: { name: "Golf Mad", year: null } })).toMatch(/what a fan of it would put on next[\s\S]*1\. Golf Mad[\s\S]*2\. School Mad/);
+		expect(await list({ like: { name: "Golf Mad", year: null } })).toMatch(/Leave the named title itself out[\s\S]*School Mad/);
+		expect(await list({ skills: ["mood", "nonsense"] })).toContain("how it leaves them feeling");
+		expect(await list({}, "a film for the kids")).toContain("The youngest one decides");
+		expect((await list({ kids: true, person: "Adam Sandler", skills: ["mood", "series"] })).match(/Advice for this kind/g)).toHaveLength(2);
+	});
+
+	it("lets the AI search for more, by title, person, story and genre, then pick from what it found", async () => {
+		const { deps, ai, index } = createTestDeps();
+		await keep(deps, catalogue());
+		index.near = ["2"];
+		ai.answers = [{ ...READ, genres: ["horror"] }, new Rounds([{ look: [{ person: "Hugh Grant" }, { title: "Amelie" }] }, { look: [{ genre: "comedy" }, { about: "a kind bear" }] }, { picks: [{ n: 3, why: "Bookshop romance." }] }])];
+		const page = await answer(await (await client(deps)).postJson("/api/suggest", { q: "something british" }));
+		expect(ai.list).toMatch(/person "Hugh Grant": numbers [\d, ]+\ntitle "Amelie": numbers \d/);
+		expect(ai.list).toContain("No more searching");
+		expect(page).toContain("Bookshop romance.");
+	});
+
+	it("keeps the AI's own searches to services that are on and, for children, to family titles", async () => {
+		const { deps, ai } = createTestDeps();
+		await keep(deps, catalogue());
+		const everything = { look: [{ title: "Saw" }, { person: "Hugh Grant" }, { genre: "horror" }, { title: "Funny Girl" }] };
+		for (const [services, q, never] of [["netflix", "something for the kids", /\d\. (Saw|Funny Girl|Notting Hill)/], ["stan", "something british", /\d\. (Saw|Paddington|Funny Girl)/]] as const) {
+			ai.asked = [];
+			ai.answers = [READ, new Rounds([everything, everything, { picks: [] }])];
+			await (await client(deps, { services })).postJson("/api/suggest", { q });
+			expect(ai.list).toContain("Your searches:");
+			expect(ai.list).not.toMatch(never);
+		}
+	});
+
+	it("still answers when a search fails or the AI never stops searching", async () => {
+		const { deps, ai } = createTestDeps();
+		await keep(deps, catalogue());
+		ai.embedDown = true;
+		const again = { look: [{ about: "anything" }] };
+		ai.answers = [READ, new Rounds([again, again, again, again])];
+		expect((await (await client(deps)).postJson("/api/suggest", { q: "something funny" })).status).toBe(200);
+		expect(ai.asked.length).toBe(5);
 	});
 
 	it("with two readings that disagree, lists both titles and forces neither", async () => {

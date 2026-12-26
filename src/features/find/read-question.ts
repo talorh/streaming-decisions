@@ -25,5 +25,5 @@ export async function readQuestion(deps: AppDeps, question: string): Promise<Rea
 function together(a: Filters, b: Filters): Reading {
 	const sure = a.means !== null && b.means !== null && searchable(a.means.name) === searchable(b.means.name);
 	const guesses = [...(b.means && !sure ? [b.means.name] : []), ...a.similar, ...b.similar];
-	return { sure, filters: { ...a, means: a.means ?? b.means, similar: [...new Set(guesses)].slice(0, 12), kids: a.kids || b.kids, person: a.person ?? b.person, avoid: [...new Set([...a.avoid, ...b.avoid])] } };
+	return { sure, filters: { ...a, means: a.means ?? b.means, similar: [...new Set(guesses)].slice(0, 12), kids: a.kids || b.kids, person: a.person ?? b.person, like: a.like ?? b.like, skills: [...new Set([...a.skills, ...b.skills])], avoid: [...new Set([...a.avoid, ...b.avoid])] } };
 }

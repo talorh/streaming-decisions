@@ -7,7 +7,7 @@ import { askBox } from "./ask-box.ts";
 
 const TRIES = [
 	"Pro golfer eats pieces of shit for breakfast", "Reader needs t-t-today junior", "Water distribution engineer dominates college football",
-	"Dad's new remote skips the boring bits of his life", "Bloke has to win over the same woman every single day",
+	"Dad's new remote skips the boring bits of his life", "She forgets him every night, so he wins her over again every morning",
 ];
 const link = (q: string, ask = false) => `/find?${new URLSearchParams({ q, ...(ask ? { ask: "1" } : {}) })}`;
 
