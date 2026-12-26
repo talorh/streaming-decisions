@@ -37,7 +37,7 @@ describe("the rows on a title's page", () => {
 		const { deps, ai } = createTestDeps();
 		await keep(deps, [...shows(), show("10", "Fan Favourite", by("Z", "comedy", "family")), show("11", "Fan Favourite", { ...by("Y", "comedy", "family"), releaseYear: 1950 })]);
 		ai.named = { titles: [{ name: "Fan Favourite", year: 2011 }, { name: "Not Here", year: 2000 }, null] };
-		ai.likes = [{ closest: [2, 1, 1, 99], rows: [{ heading: "Kids — on court", titles: [2, 3, 4, 5, 6] }, { heading: "Too few to show", titles: [2] }] }];
+		ai.likes = [{ star: "lead", closest: [2, 1, 1, 99], rows: [{ heading: "Kids — on court", titles: [2, 3, 4, 5, 6] }, { heading: "Too few to show", titles: [2] }] }];
 		const first = await page(deps);
 		expect(ai.likeAsked[1]).toMatch(/\n1\. Fan Favourite \(film, 2010/);
 		expect(ai.likeAsked[1]).not.toContain("Clown Horror");
@@ -52,6 +52,18 @@ describe("the rows on a title's page", () => {
 		await saveJudged(deps.db, ["1"], ["1"]);
 		await page(deps);
 		expect(ai.likeAsked).toHaveLength(4);
+	});
+
+	it("fills the star's row from the cast lists, and only for someone who's in it", async () => {
+		const { deps, ai } = createTestDeps();
+		const starring = (id: string) => show(id, `Lead ${id}`, by("Lead", "comedy", "family"));
+		await keep(deps, [...shows(), starring("20"), starring("21"), starring("22")]);
+		ai.likes = [{ star: "LEAD", closest: [1], rows: [] }, { star: "Somebody Else", closest: [1], rows: [] }];
+		const rows = await page(deps);
+		expect(rows).toMatch(/More with Lead[\s\S]*Lead 20[\s\S]*Lead 21/);
+		expect(rows).not.toContain("Clown Horror");
+		await saveJudged(deps.db, ["1"], ["1"]);
+		expect(await page(deps)).not.toContain("More with");
 	});
 
 	it("falls back to the scored row when the AI can't choose, and doesn't keep that", async () => {

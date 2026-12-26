@@ -5,7 +5,7 @@ import type { AppDeps } from "../../app/deps.ts";
 import { SERVICES } from "../../shared/services.ts";
 import { clip, noDashes, searchable } from "../../shared/words.ts";
 import { type Card, listCards } from "../catalogue/catalogue-repository.ts";
-import { titlesCalled } from "../catalogue/search-repository.ts";
+import { titlesCalled, titlesWith } from "../catalogue/search-repository.ts";
 import type { Title } from "../catalogue/title-repository.ts";
 import { orElse } from "../find/or-else.ts";
 import { countUse } from "../find/usage-repository.ts";
@@ -17,7 +17,7 @@ export interface LikeCards { heading: string | null; cards: Card[] }
 const EVERY_SERVICE = SERVICES.map((s) => s.id);
 /** New lists a day, whoever asks: what the AI can cost has a ceiling. */
 export const LISTS_A_DAY = 300;
-const SAME_ERA = 3, SCORED = 45, WORDS = 1200, FEWEST_IN_A_ROW = 3;
+const SAME_ERA = 3, SCORED = 45, WORDS = 1200, FEWEST_IN_A_ROW = 3, IN_STAR_ROW = 14;
 
 /** The ones the AI names that are in the catalogue, in its order. */
 async function named(deps: AppDeps, t: Title): Promise<string[]> {
@@ -25,6 +25,15 @@ async function named(deps: AppDeps, t: Title): Promise<string[]> {
 	const found = await titlesCalled(deps.db, titles.map((x) => searchable(x.name)));
 	const off = (x: { year: number | null }, y: { year: number | null }) => (x.year && y.year ? Math.abs(x.year - y.year) : 0);
 	return titles.flatMap((x) => found.filter((f) => f.search === searchable(x.name) && off(f, x) <= SAME_ERA).sort((a, b) => off(a, x) - off(b, x)).slice(0, 1).map((f) => f.id));
+}
+
+/** What else the star is really in: the cast lists say, as the AI can be wrong about that. */
+async function starRow(deps: AppDeps, t: Title, star: string | null, used: Set<string>): Promise<LikeRow[]> {
+	const name = [...t.cast, ...t.directors].find((p) => star && searchable(p) === searchable(star));
+	if (!name) return [];
+	const cards = (await titlesWith(deps.db, searchable(name), EVERY_SERVICE, deps.now(), 60)).filter((c) => c.id !== t.id && !used.has(c.id) && (c.forKids || !t.forKids)).slice(0, IN_STAR_ROW);
+	for (const c of cards) used.add(c.id);
+	return [{ heading: `More with ${name}`, ids: cards.map((c) => c.id) }];
 }
 
 async function choose(deps: AppDeps, t: Title): Promise<LikeRow[]> {
@@ -36,12 +45,13 @@ async function choose(deps: AppDeps, t: Title): Promise<LikeRow[]> {
 	const said = chosenSchema.parse(await deps.ai.json(CHOOSE, `The title: ${describeTitle(t)}\n\nThe list:\n${listLines(list)}`, WORDS, true));
 	const used = new Set<string>();
 	const take = (numbers: number[]) => numbers.flatMap((n) => { const id = list[n - 1]?.id; if (!id || used.has(id)) return []; used.add(id); return [id]; });
-	return [{ heading: null, ids: take(said.closest) }, ...said.rows.map((r) => ({ heading: clip(noDashes(r.heading), 50), ids: take(r.titles) }))];
+	const closest = take(said.closest);
+	return [{ heading: null, ids: closest }, ...(await starRow(deps, t, said.star, used)), ...said.rows.map((r) => ({ heading: clip(noDashes(r.heading), 50), ids: take(r.titles) }))];
 }
 
 /** Their services' part of each row. One left with too few isn't shown: its titles were chosen for its heading. */
 async function onTheirs(deps: AppDeps, rows: LikeRow[], services: string[]): Promise<LikeCards[]> {
-	const cards = new Map((await listCards(deps.db, { services, now: deps.now(), ids: rows.flatMap((r) => r.ids), limit: 60 })).map((c) => [c.id, c]));
+	const cards = new Map((await listCards(deps.db, { services, now: deps.now(), ids: rows.flatMap((r) => r.ids), limit: 100 })).map((c) => [c.id, c]));
 	const [first, ...rest] = rows.map((r) => ({ heading: r.heading, cards: r.ids.flatMap((id) => cards.get(id) ?? []) }));
 	if (!first) return [];
 	return [first, ...rest.filter((r) => r.cards.length >= FEWEST_IN_A_ROW)].filter((r) => r.cards.length > 0);
@@ -56,5 +66,6 @@ export async function likeLists(deps: AppDeps, t: Title, services: string[], fro
 		if (!rows.length) return scored();
 		await saveRows(deps.db, t.id, rows, deps.now());
 	}
-	return onTheirs(deps, rows, services);
+	const theirs = await onTheirs(deps, rows, services);
+	return theirs.length ? theirs : scored();
 }
