@@ -2,6 +2,8 @@
 // the daily job calls it, never a page. Its last few requests of the month are left alone.
 import { ASKED } from "../shared/services.ts";
 
+/** Workers send no client name of their own, and the picture host refuses a request without one. */
+export const CLIENT = "streaming-catalogue/1.0";
 const BASE = "https://api.movieofthenight.com/v4";
 const TIMEOUT_MS = 30_000;
 const KEEP_BACK = 20;
@@ -26,7 +28,7 @@ export function createFilmApi(o: { key: string; fetch?: typeof fetch }): FilmPor
 		if (left <= KEEP_BACK) throw new FilmQuotaSpent(`The film API has ${left} requests left this month`);
 		let res: Response;
 		try {
-			res = await call(`${BASE}${path}?${new URLSearchParams({ country: "au", catalogs: ASKED, ...query })}`, { headers: { "X-API-Key": o.key }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+			res = await call(`${BASE}${path}?${new URLSearchParams({ country: "au", catalogs: ASKED, ...query })}`, { headers: { "User-Agent": CLIENT, "X-API-Key": o.key }, signal: AbortSignal.timeout(TIMEOUT_MS) });
 		} catch (err) {
 			throw new Error(`Film API ${what} didn't answer`, { cause: err });
 		}

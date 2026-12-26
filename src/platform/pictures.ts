@@ -1,4 +1,6 @@
 // Posters and backdrops. The film API's plan allows 1 GB of pictures a month, so each is fetched once and kept in R2.
+import { CLIENT } from "./film-api.ts";
+
 const HOST = "cdn.movieofthenight.com";
 const TIMEOUT_MS = 10_000;
 const MAX_BYTES = 3 * 1024 * 1024;
@@ -15,7 +17,7 @@ export function createPictures(o: { bucket: R2Bucket; fetch?: typeof fetch }): P
 		kept: async (key) => (await o.bucket.get(key))?.body ?? null,
 		async fetchAndKeep(key, url) {
 			if (new URL(url).host !== HOST) throw new Error(`A picture from ${new URL(url).host}, not the film API`);
-			const res = await call(url, { signal: AbortSignal.timeout(TIMEOUT_MS), redirect: "manual" });
+			const res = await call(url, { headers: { "User-Agent": CLIENT }, signal: AbortSignal.timeout(TIMEOUT_MS), redirect: "manual" });
 			if (!res.ok || res.headers.get("Content-Type") !== "image/jpeg" || Number(res.headers.get("Content-Length") ?? 0) > MAX_BYTES) {
 				console.warn(JSON.stringify({ event: "picture_refused", key, status: res.status }));
 				return null;

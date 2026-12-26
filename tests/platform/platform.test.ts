@@ -29,6 +29,16 @@ describe("pictures", () => {
 	});
 });
 
+describe("what the film API is told", () => {
+	it("is a client's name, which its picture host refuses to answer without", async () => {
+		const jpeg = vi.fn(async (..._: Parameters<typeof fetch>) => new Response("jpeg", { headers: { "Content-Type": "image/jpeg" } }));
+		await createPictures({ bucket: { put: vi.fn() } as unknown as R2Bucket, fetch: jpeg }).fetchAndKeep("poster/1.jpg", "https://cdn.movieofthenight.com/a.jpg");
+		const list = answering({ shows: [], hasMore: false });
+		await createFilmApi({ key: "k", fetch: list }).popular("movie");
+		for (const call of [jpeg, list]) expect(new Headers(call.mock.calls[0]?.[1]?.headers).get("User-Agent")).toBe("streaming-catalogue/1.0");
+	});
+});
+
 describe("Turnstile", () => {
 	const verify = (answer: unknown, status = 200) => createTurnstile({ secret: "s", fetch: answering(answer, { status }) }).verify("token", "1.1.1.1", "decisions.talor.org");
 	it("takes only a token made for this page on this site", async () => {
