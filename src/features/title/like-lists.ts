@@ -9,15 +9,17 @@ import { titlesCalled, titlesWith } from "../catalogue/search-repository.ts";
 import type { Title } from "../catalogue/title-repository.ts";
 import { orElse } from "../find/or-else.ts";
 import { countUse } from "../find/usage-repository.ts";
-import { CHOOSE, chosenSchema, describeTitle, listLines, NAME, namedSchema } from "./like-prompts.ts";
+import { CHECK, checkedSchema, CHOOSE, chosenSchema, describeTitle, listLines, NAME, namedSchema } from "./like-prompts.ts";
 import { type LikeRow, savedRows, saveRows } from "./like-repository.ts";
-import { moreLike } from "./more-like.ts";
+import { moreLike, overlap } from "./more-like.ts";
 
 export interface LikeCards { heading: string | null; cards: Card[] }
 const EVERY_SERVICE = SERVICES.map((s) => s.id);
 /** New lists a day, whoever asks: what the AI can cost has a ceiling. */
 export const LISTS_A_DAY = 300;
-const SAME_ERA = 3, SCORED = 45, WORDS = 1200, FEWEST_IN_A_ROW = 3, IN_STAR_ROW = 14;
+/** Someone being interviewed isn't their work. */
+const ASIDES = ["documentary", "talk", "reality", "news"];
+const SAME_ERA = 3, SCORED = 45, WORDS = 1200, FEWEST_IN_A_ROW = 3, IN_STAR_ROW = 12;
 
 /** The ones the AI names that are in the catalogue, in its order. */
 async function named(deps: AppDeps, t: Title): Promise<string[]> {
@@ -27,12 +29,26 @@ async function named(deps: AppDeps, t: Title): Promise<string[]> {
 	return titles.flatMap((x) => found.filter((f) => f.search === searchable(x.name) && off(f, x) <= SAME_ERA).sort((a, b) => off(a, x) - off(b, x)).slice(0, 1).map((f) => f.id));
 }
 
+/** The rows without the ones a second look says don't belong. The first always keeps something. */
+async function checked(deps: AppDeps, t: Title, rows: LikeRow[], list: Card[]): Promise<LikeRow[]> {
+	const byId = new Map(list.map((c) => [c.id, c])), order = rows.flatMap((r) => r.ids);
+	const lines = rows.map((r, i) => {
+		const before = rows.slice(0, i).reduce((n, x) => n + x.ids.length, 0);
+		return `Row: ${r.heading ?? "More like this"}\n${listLines(r.ids.flatMap((id) => byId.get(id) ?? []), before)}`;
+	}).join("\n\n");
+	const { drop } = await orElse("like: checking", deps.ai.json(CHECK, `The title: ${describeTitle(t)}\n\n${lines}`, WORDS).then((x) => checkedSchema.parse(x)), { drop: [] });
+	const out = new Set(drop.map((d) => order[d - 1]));
+	return rows.map((r, i) => { const ids = r.ids.filter((id) => !out.has(id)); return { ...r, ids: i === 0 && !ids.length ? r.ids : ids }; });
+}
+
 /** What else the star is really in: the cast lists say, as the AI can be wrong about that. */
 async function starRow(deps: AppDeps, t: Title, star: string | null, used: Set<string>): Promise<LikeRow[]> {
 	const name = [...t.cast, ...t.directors].find((p) => star && searchable(p) === searchable(star));
 	if (!name) return [];
-	const cards = (await titlesWith(deps.db, searchable(name), EVERY_SERVICE, deps.now(), 60)).filter((c) => c.id !== t.id && !used.has(c.id) && (c.forKids || !t.forKids)).slice(0, IN_STAR_ROW);
-	for (const c of cards) used.add(c.id);
+	const sameSort = (c: Card) => ASIDES.some((g) => c.genres.includes(g) && t.genres.includes(g));
+	const suits = (c: Card) => 1.5 * overlap(t.genres, c.genres) + (c.rating ?? 40) / 100 + (c.kind === t.kind ? 0.3 : 0);
+	const cards = (await titlesWith(deps.db, searchable(name), EVERY_SERVICE, deps.now(), 60)).filter((c) => c.id !== t.id && !used.has(c.id) && (c.forKids || !t.forKids) && (sameSort(c) || !ASIDES.some((g) => c.genres.includes(g))))
+		.sort((a, b) => suits(b) - suits(a)).slice(0, IN_STAR_ROW);
 	return [{ heading: `More with ${name}`, ids: cards.map((c) => c.id) }];
 }
 
@@ -42,11 +58,11 @@ async function choose(deps: AppDeps, t: Title): Promise<LikeRow[]> {
 	const known = (await listCards(deps.db, { services: EVERY_SERVICE, now: deps.now(), forKids: t.forKids, ids, limit: 40 })).sort((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0));
 	const list = [...new Map([...known, ...scored].map((c) => [c.id, c])).values()].filter((c) => c.id !== t.id);
 	if (!list.length) return [];
-	const said = chosenSchema.parse(await deps.ai.json(CHOOSE, `The title: ${describeTitle(t)}\n\nThe list:\n${listLines(list)}`, WORDS, true));
+	const said = chosenSchema.parse(await deps.ai.json(CHOOSE, `The title: ${describeTitle(t)}\n\nThe list:\n${listLines(list)}`, WORDS));
 	const used = new Set<string>();
 	const take = (numbers: number[]) => numbers.flatMap((n) => { const id = list[n - 1]?.id; if (!id || used.has(id)) return []; used.add(id); return [id]; });
-	const closest = take(said.closest);
-	return [{ heading: null, ids: closest }, ...(await starRow(deps, t, said.star, used)), ...said.rows.map((r) => ({ heading: clip(noDashes(r.heading), 50), ids: take(r.titles) }))];
+	const [closest, ...rows] = await checked(deps, t, [{ heading: null, ids: take(said.closest) }, ...said.rows.map((r) => ({ heading: clip(noDashes(r.heading), 50), ids: take(r.titles) }))], list);
+	return closest ? [closest, ...(await starRow(deps, t, said.star, new Set([closest, ...rows].flatMap((r) => r.ids)))), ...rows] : [];
 }
 
 /** Their services' part of each row. One left with too few isn't shown: its titles were chosen for its heading. */

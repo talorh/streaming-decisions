@@ -15,7 +15,7 @@ const MOST_PEOPLE = 2;
 const SETS_THE_ROOM = ["horror", "documentary"];
 
 /** How much two lists of genres overlap, from 0 to 1. */
-function overlap(a: string[], b: string[]): number {
+export function overlap(a: string[], b: string[]): number {
 	const both = a.filter((g) => b.includes(g)).length;
 	return both / Math.max(1, a.length + b.length - both);
 }

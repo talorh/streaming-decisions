@@ -66,6 +66,17 @@ describe("the rows on a title's page", () => {
 		expect(await page(deps)).not.toContain("More with");
 	});
 
+	it("takes out what the second look says doesn't belong", async () => {
+		const { deps, ai } = createTestDeps();
+		await keep(deps, shows());
+		ai.likes = [{ closest: [1, 2], rows: [{ heading: "Others", titles: [3] }] }];
+		ai.drop = [2, 99];
+		const rows = await page(deps);
+		expect(ai.checkAsked).toMatch(/Row: More like this\n1\. .*\n2\. (.*?) \([\s\S]*Row: Others\n3\. /);
+		expect(rows).not.toContain(`${ai.checkAsked.match(/\n2\. (.*?) \(/)?.[1]}, on`);
+		expect(rows).toContain(`${ai.checkAsked.match(/\n1\. (.*?) \(/)?.[1]}, on`);
+	});
+
 	it("falls back to the scored row when the AI can't choose, and doesn't keep that", async () => {
 		const { deps, ai } = createTestDeps();
 		await keep(deps, shows());
