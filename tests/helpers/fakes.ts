@@ -23,6 +23,9 @@ export class FakeAi {
 	/** What the last check on those rows was shown, and takes out. */
 	checkAsked = "";
 	drop: number[] = [];
+	/** For Find's other ideas: the groups it names, and what it was told. */
+	ideas: unknown = null;
+	ideasAsked = "";
 	/** Which titles are fine for children, by number. */
 	judged: { fine: number[] } | null = null;
 	/** What the picks were made from: the question and its numbered list. */
@@ -30,6 +33,7 @@ export class FakeAi {
 	async json(system: string, question: string) {
 		const like = system.includes('"closest"') ? this.likes.shift() : system.includes('{"titles":') ? this.named : undefined;
 		if (system.includes('"closest"') || system.includes('{"titles":')) { this.likeAsked.push(question); if (!like) throw new Error("Workers AI gave no answer"); return like; }
+		if (system.includes('"groups"')) { this.ideasAsked = question; if (!this.ideas) throw new Error("Workers AI gave no answer"); return this.ideas; }
 		if (system.includes('"drop"')) { this.checkAsked = question; return { drop: this.drop }; }
 		if (system.includes('"fine"')) { if (!this.judged) throw new Error("Workers AI gave no answer"); return this.judged; }
 		this.asked.push({ system, question });

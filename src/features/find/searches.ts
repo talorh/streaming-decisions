@@ -37,6 +37,13 @@ export function searchesFor(deps: AppDeps, f: Filters, services: string[]) {
 			const found = (await titlesCalled(deps.db, [searchable(name)])).filter((t) => off(t.year) <= SAME_ERA).sort((a, b) => off(a.year) - off(b.year));
 			return inOrder(found.map((t) => t.id), allowed, 3);
 		},
+		/** Finds each of these by name and year, among what fits. One from another era only shares the name. */
+		async these(wanted: Array<{ name: string; year: number | null }>): Promise<(t: { name: string; year: number | null }) => Card | undefined> {
+			const called = await titlesCalled(deps.db, wanted.map((t) => searchable(t.name)).filter(Boolean));
+			const cards = called.length ? await listCards(deps.db, { ...fits, ids: called.map((t) => t.id), limit: called.length }) : [];
+			const off = (a: number | null, b: number | null) => (a && b ? Math.abs(a - b) : 0);
+			return ({ name, year }) => cards.filter((c) => searchable(c.name) === searchable(name) && off(c.year, year) <= SAME_ERA).sort((a, b) => off(a.year, year) - off(b.year, year))[0];
+		},
 		async anyOf(names: string[], most: number): Promise<Card[]> {
 			return inOrder((await titlesCalled(deps.db, names.map(searchable).filter(Boolean))).map((t) => t.id), fits, most);
 		},

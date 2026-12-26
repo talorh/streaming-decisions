@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { client } from "../helpers/app.ts";
+import { createTestDeps } from "../helpers/fakes.ts";
+import { genres, keep, option, show } from "../helpers/titles.ts";
+
+const READ = { kind: null, genres: [], avoid: [], max_minutes: null, min_year: null, max_year: null, kids: false, meaning: "A silly golf story." };
+const named = (...names: string[]) => names.map((name) => ({ name, year: 2010 }));
+const alone = (id: string) => ({ cast: [`Actor ${id}`], directors: [`Director ${id}`] });
+const NAMES = ["Fairway", "Pins", "Dodge", "Big Whistle", "Hoop Dream", "Clown", "Cold Case", "Old Pals"];
+const catalogue = () => NAMES.map((name, i) => show(String(i + 1), name, alone(String(i + 1))));
+const setUp = async (more: ReturnType<typeof show>[] = []) => {
+	const made = createTestDeps();
+	await keep(made.deps, [...catalogue(), ...more]);
+	made.index.near = ["1"];
+	made.ai.answers = [READ, { picks: [{ n: 1, fit: 95, why: "Good." }], more: [{ heading: "Weak ones", titles: [2, 3] }] }];
+	return made;
+};
+const ask = async (deps: Parameters<typeof client>[0], services = "netflix") => ((await (await (await client(deps, { services })).postJson("/api/suggest", { q: "golf movie comedy" })).json()) as { data: { html: string } }).data.html;
+/** Each row's heading, and what's in it. */
+const rows = (page: string) => page.split('<section class="row">').slice(1).map((r) => [r.match(/<h2>(.*?)<\/h2>/)?.[1], ...[...r.matchAll(/title\/(\d+)"/g)].map((m) => m[1])]);
+
+describe("other ideas", () => {
+	it("come from what the AI knows, and only what's really on their services, each once", async () => {
+		const { deps, ai } = await setUp([show("20", "Elsewhere", { ...alone("20"), streamingOptions: { au: [option("stan")] } })]);
+		ai.ideas = { groups: [
+			{ heading: "Silly sports teams", titles: named("Pins", "Fairway", "Dodge", "Not A Real Film", "Elsewhere", "Big Whistle") },
+			{ heading: "Too few of these", titles: named("Pins", "Clown", "Hoop Dream") },
+			{ heading: "Mates behaving badly", titles: named("Clown", "Old Pals", "Hoop Dream") }, { heading: "Broken" },
+		] };
+		expect(rows(await ask(deps))).toEqual([["Silly sports teams", "2", "3", "4"], ["Mates behaving badly", "6", "8", "5"]]);
+		expect(ai.ideasAsked).toMatch(/golf movie comedy[\s\S]*A silly golf story/);
+	});
+
+	it("a row about someone only has what they're really in", async () => {
+		const sandy = { cast: ["Sandy Adams"], directors: ["Else"] };
+		const { deps, ai } = await setUp([show("30", "Swim", sandy), show("31", "Wed", sandy), show("32", "Dad", sandy)]);
+		ai.ideas = { groups: [{ heading: "More with Sandy Adams", person: "Sandy Adams", titles: named("Swim", "Clown", "Wed", "Dad") }, { heading: "Silly sports teams", titles: named("Pins", "Dodge", "Big Whistle") }] };
+		expect(rows(await ask(deps))[0]).toEqual(["More with Sandy Adams", "30", "31", "32"]);
+	});
+
+	it("keep to what the question rules out, and to children's titles for children", async () => {
+		const { deps, ai } = await setUp([show("40", "Gory", { ...alone("40"), genres: genres("horror") }), show("41", "Kind Bear", { ...alone("41"), genres: genres("family") })]);
+		ai.ideas = { groups: [{ heading: "All sorts", titles: named("Gory", "Pins", "Dodge", "Clown", "Kind Bear") }, { heading: "More of them", titles: named("Old Pals", "Hoop Dream", "Cold Case") }] };
+		ai.answers = [{ ...READ, avoid: ["horror"] }, { picks: [] }];
+		expect(rows(await ask(deps))[0]).toEqual(["All sorts", "2", "3", "6", "41"]);
+		ai.asked = [];
+		ai.answers = [{ ...READ, kids: true }, { picks: [] }];
+		expect(await ask(deps)).not.toMatch(/title\/(2|3|40)"/);
+	});
+
+	it("fall back to the rows made with the picks when there aren't enough, or it can't answer", async () => {
+		const { deps, ai } = await setUp();
+		ai.answers = [{ ...READ, similar: ["Pins", "Dodge"] }, () => ({ picks: [{ n: Number(ai.list.match(/(\d+)\. Fairway/)?.[1]), fit: 95, why: "Good." }], more: [{ heading: "Weak ones", titles: ["Pins", "Dodge"].map((n) => Number(ai.list.match(new RegExp(`(\\d+)\\. ${n}`))?.[1])) }] })];
+		expect(rows(await ask(deps)).map((r) => r[0])).toEqual(["Weak ones"]);
+		ai.asked = [];
+		ai.ideas = { groups: [{ heading: "Mates behaving badly", titles: named("Clown", "Old Pals", "Hoop Dream") }] };
+		expect(rows(await ask(deps)).map((r) => r[0])).toEqual(["Mates behaving badly", "Weak ones"]);
+	});
+});

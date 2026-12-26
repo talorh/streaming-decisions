@@ -3,6 +3,7 @@
 What changed on the site, newest first.
 
 ## 27 Dec 2026
+- [Enhancement] **Find:** "You might also like" has better known titles with a real reason, not just whatever sounds similar
 - [Fix] **Find:** A strong match brings the rest of its series, so Happy Gilmore 2 comes with the first one
 - [Enhancement] **Find:** Says when another in the series is on a service you have switched off
 

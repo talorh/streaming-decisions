@@ -7,6 +7,7 @@ import type { Card } from "../catalogue/catalogue-repository.ts";
 import type { Filters, Picked, PickedGroup } from "./ask-prompts.ts";
 import { candidates } from "./candidates.ts";
 import { childrenWatching } from "./children.ts";
+import { type Idea, moreIdeas } from "./more-ideas.ts";
 import { pickTitles } from "./pick-titles.ts";
 import { orElse } from "./or-else.ts";
 import { readQuestion } from "./read-question.ts";
@@ -24,7 +25,7 @@ export interface Suggestions { picks: Pick[]; more: Group[]; byAi: boolean; miss
 
 /** A day's suggestions: one visitor's, and the whole site's (what the AI can cost has a ceiling whoever is asking). */
 export const A_VISITOR_A_DAY = 60, SITE_A_DAY = 300;
-const MOST_PICKS = 5, FALLBACK_PICKS = 6, MOST_SEQUELS = 2, MEANT_FIT = 90, WORST_FIT = 50, MOST_GROUPS = 3, IN_A_GROUP = 4;
+const MOST_PICKS = 5, FALLBACK_PICKS = 6, MOST_SEQUELS = 2, MEANT_FIT = 90, WORST_FIT = 50, MOST_GROUPS = 3, IN_A_GROUP = 8, FEWEST_IDEAS = 3, FEWEST_PICKED = 2;
 const OPEN: Filters = { kind: null, genres: [], avoid: [], max_minutes: null, min_year: null, max_year: null, kids: false, person: null, means: null, similar: [], like: null, skills: [], meaning: "" };
 
 async function countToday(deps: AppDeps, passId: string): Promise<void> {
@@ -48,13 +49,13 @@ export async function suggest(deps: AppDeps, question: string, services: string[
 	const asked = [`What they said: ${question}`, `Children watching: ${filters.kids ? "yes" : "not mentioned"}`,
 		...skills.map((id) => `Advice for this kind of question: ${SKILLS[id].how}`),
 		meant ? `They may mean number 1, ${meant.name}. If its story fits what they said, it scores highest. If another on the list fits every detail better, score that higher.` : ""].filter(Boolean).join("\n");
-	const said = await orElse("pick", pickTitles(deps, search, asked, start, began, orElse), null);
+	const [said, ideas] = await Promise.all([orElse("pick", pickTitles(deps, search, asked, start, began, orElse), null), orElse("ideas", moreIdeas(deps, search, question, filters), [])]);
 	if (said) {
 		const own = withMeant(chosen(said.picks, said.titles), read.sure ? meant : null, series);
 		const leave = new Set([...said.picks.filter((p) => p.fit < WORST_FIT).flatMap((p) => said.titles[p.n - 1]?.id ?? []), ...(liked ? [liked.id] : [])]);
 		const picks = await orElse("series", withSeries(search, own, leave, MOST_PICKS), own);
 		const off = await orElse("switched off", switchedOff(deps, filters, services, picks, leave), []);
-		return { picks, more: grouped(said.more, said.titles, picks), byAi: true, missing, off };
+		return { picks, more: grouped(ideas, said, [...picks.map((p) => p.title.id), ...(liked ? [liked.id] : [])]), byAi: true, missing, off };
 	}
 	return { picks: start.slice(0, FALLBACK_PICKS).map((title) => ({ title, why: clip(title.overview, 130), fit: null })), more: [], byAi: false, missing, off: [] };
 }
@@ -80,15 +81,19 @@ function chosen(said: Picked[], titles: Card[]): Pick[] {
 	return [...picks.values()];
 }
 
-/** The groups, without anything already shown above them. One title isn't a group. */
-function grouped(said: PickedGroup[], titles: Card[], picks: Pick[]): Group[] {
-	const shown = new Set(picks.map((p) => p.title.id));
-	const groups: Group[] = [];
-	for (const g of said) {
-		const fresh = g.titles.flatMap((n) => titles[n - 1] ?? []).filter((t, i, all) => !shown.has(t.id) && all.indexOf(t) === i).slice(0, IN_A_GROUP);
-		if (fresh.length < 2 || groups.length === MOST_GROUPS) continue;
-		for (const t of fresh) shown.add(t.id);
-		groups.push({ heading: clip(noDashes(g.heading), 60), titles: fresh });
-	}
+/** The AI's ideas, then the groups made with the picks if there's room, without anything already shown above them. */
+function grouped(ideas: Idea[], said: { more: PickedGroup[]; titles: Card[] }, above: string[]): Group[] {
+	const shown = new Set(above), groups: Group[] = [];
+	const add = (from: Idea[], fewest: number, enough: number) => {
+		for (const g of from) {
+			const fresh = g.titles.filter((t, i, all) => !shown.has(t.id) && all.findIndex((x) => x.id === t.id) === i).slice(0, IN_A_GROUP);
+			if (fresh.length < fewest || groups.length >= enough) continue;
+			for (const t of fresh) shown.add(t.id);
+			groups.push({ heading: clip(noDashes(g.heading), 60), titles: fresh });
+		}
+	};
+	add(ideas, FEWEST_IDEAS, MOST_GROUPS);
+	// Their titles are often obscure, so they only fill in when there's next to nothing else.
+	add(said.more.map((g) => ({ heading: g.heading, titles: g.titles.flatMap((n) => said.titles[n - 1] ?? []) })), FEWEST_PICKED, groups.length ? 2 : MOST_GROUPS);
 	return groups;
 }
