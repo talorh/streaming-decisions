@@ -33,19 +33,18 @@ async function choose(deps: AppDeps, t: Title): Promise<LikeRow[]> {
 	const known = (await listCards(deps.db, { services: EVERY_SERVICE, now: deps.now(), forKids: t.forKids, ids, limit: 40 })).sort((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0));
 	const list = [...new Map([...known, ...scored].map((c) => [c.id, c])).values()].filter((c) => c.id !== t.id);
 	if (!list.length) return [];
-	const said = chosenSchema.parse(await deps.ai.json(CHOOSE, `The title: ${describeTitle(t)}\n\nThe list:\n${listLines(list)}`, WORDS));
+	const said = chosenSchema.parse(await deps.ai.json(CHOOSE, `The title: ${describeTitle(t)}\n\nThe list:\n${listLines(list)}`, WORDS, true));
 	const used = new Set<string>();
 	const take = (numbers: number[]) => numbers.flatMap((n) => { const id = list[n - 1]?.id; if (!id || used.has(id)) return []; used.add(id); return [id]; });
 	return [{ heading: null, ids: take(said.closest) }, ...said.rows.map((r) => ({ heading: clip(noDashes(r.heading), 50), ids: take(r.titles) }))];
 }
 
-/** Their services' part of each row. One left with too few joins the first. */
+/** Their services' part of each row. One left with too few isn't shown: its titles were chosen for its heading. */
 async function onTheirs(deps: AppDeps, rows: LikeRow[], services: string[]): Promise<LikeCards[]> {
 	const cards = new Map((await listCards(deps.db, { services, now: deps.now(), ids: rows.flatMap((r) => r.ids), limit: 60 })).map((c) => [c.id, c]));
 	const [first, ...rest] = rows.map((r) => ({ heading: r.heading, cards: r.ids.flatMap((id) => cards.get(id) ?? []) }));
 	if (!first) return [];
-	const full = rest.filter((r) => r.cards.length >= FEWEST_IN_A_ROW), thin = rest.filter((r) => r.cards.length < FEWEST_IN_A_ROW);
-	return [{ heading: null, cards: [...first.cards, ...thin.flatMap((r) => r.cards)] }, ...full].filter((r) => r.cards.length > 0);
+	return [first, ...rest.filter((r) => r.cards.length >= FEWEST_IN_A_ROW)].filter((r) => r.cards.length > 0);
 }
 
 export async function likeLists(deps: AppDeps, t: Title, services: string[], from: string): Promise<LikeCards[]> {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { moreLike } from "../../src/features/title/more-like.ts";
-import { requireTitle } from "../../src/features/catalogue/title-repository.ts";
+import { requireTitle, saveJudged } from "../../src/features/catalogue/title-repository.ts";
 import { client } from "../helpers/app.ts";
 import { createTestDeps } from "../helpers/fakes.ts";
 import { genres, keep, option, show } from "../helpers/titles.ts";
@@ -37,15 +37,21 @@ describe("the rows on a title's page", () => {
 		const { deps, ai } = createTestDeps();
 		await keep(deps, [...shows(), show("10", "Fan Favourite", by("Z", "comedy", "family")), show("11", "Fan Favourite", { ...by("Y", "comedy", "family"), releaseYear: 1950 })]);
 		ai.named = { titles: [{ name: "Fan Favourite", year: 2011 }, { name: "Not Here", year: 2000 }, null] };
-		ai.likes = [{ closest: [2, 1, 1, 99], rows: [{ heading: "Kids — on court", titles: [2, 3, 4, 5] }] }];
+		ai.likes = [{ closest: [2, 1, 1, 99], rows: [{ heading: "Kids — on court", titles: [2, 3, 4, 5, 6] }, { heading: "Too few to show", titles: [2] }] }];
 		const first = await page(deps);
 		expect(ai.likeAsked[1]).toMatch(/\n1\. Fan Favourite \(film, 2010/);
 		expect(ai.likeAsked[1]).not.toContain("Clown Horror");
 		expect(first).toMatch(/More like this[\s\S]*Hoop Dream 2[\s\S]*Fan Favourite/);
+		expect(first).toContain("Kids, on court");
+		expect(first).not.toContain("Too few");
 		expect(await page(deps)).toBe(first);
 		expect(ai.likeAsked).toHaveLength(2);
 		// Someone with another service sees their own part of the same choice.
 		expect(await page(deps, "stan")).toContain("Not On Theirs");
+		// Judging the title for children makes its rows again.
+		await saveJudged(deps.db, ["1"], ["1"]);
+		await page(deps);
+		expect(ai.likeAsked).toHaveLength(4);
 	});
 
 	it("falls back to the scored row when the AI can't choose, and doesn't keep that", async () => {

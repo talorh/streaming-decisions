@@ -44,5 +44,9 @@ export async function titlesToJudge(db: D1Database, limit: number): Promise<Judg
 }
 /** All of `ids` are judged: `fine` ones as fine for children, the rest not. */
 export async function saveJudged(db: D1Database, ids: string[], fine: string[]): Promise<void> {
-	await db.prepare("UPDATE titles SET for_kids = id IN (SELECT value FROM json_each(?2)) WHERE id IN (SELECT value FROM json_each(?1))").bind(JSON.stringify(ids), JSON.stringify(fine)).run();
+	await db.batch([
+		db.prepare("UPDATE titles SET for_kids = id IN (SELECT value FROM json_each(?2)) WHERE id IN (SELECT value FROM json_each(?1))").bind(JSON.stringify(ids), JSON.stringify(fine)),
+		// What they were like was chosen without knowing.
+		db.prepare("DELETE FROM like_lists WHERE title_id IN (SELECT value FROM json_each(?1))").bind(JSON.stringify(ids)),
+	]);
 }
