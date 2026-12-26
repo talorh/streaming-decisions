@@ -143,6 +143,16 @@ describe("suggestions", () => {
 		expect(page.match(/href="\/title\/41"/g)).toHaveLength(1);
 	});
 
+	it("copes with long words and long names", async () => {
+		const { deps, ai } = createTestDeps();
+		const long = "Birdman or The Extraordinarily Unexpected Virtue of Ignorance";
+		await keep(deps, [show("50", long), show("51", `${long} 2`)]);
+		const visitor = await client(deps);
+		expect(await (await visitor.get(`/find?q=${encodeURIComponent(long)}`)).text()).toContain("/title/50");
+		ai.answers = [{ ...READ, means: { name: long, year: null } }, { picks: [{ n: 1, fit: 95, why: "That's the one." }] }];
+		expect(await answer(await visitor.postJson("/api/suggest", { q: "the long one about an actor" }))).toMatch(/title\/50[\s\S]*title\/51/);
+	});
+
 	it("lets the AI search for more, by title, person, story and genre, then pick from what it found", async () => {
 		const { deps, ai, index } = createTestDeps();
 		await keep(deps, catalogue());

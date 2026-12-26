@@ -11,7 +11,7 @@ FROM json_each(?1) WHERE true
 ON CONFLICT (id) DO UPDATE SET name = excluded.name, search = excluded.search, year = excluded.year, runtime = excluded.runtime, seasons = excluded.seasons,
 	rating = excluded.rating, genres = excluded.genres, cast_names = excluded.cast_names, directors = excluded.directors, poster_url = excluded.poster_url,
 	tall_url = excluded.tall_url, wide_url = excluded.wide_url, updated_at = excluded.updated_at,
-	rank = CASE WHEN excluded.rank = 1000000 THEN titles.rank ELSE excluded.rank END,
+	rank = min(titles.rank, excluded.rank),
 	embedded_at = CASE WHEN titles.overview = excluded.overview AND titles.name = excluded.name THEN titles.embedded_at END, overview = excluded.overview`;
 const clear = (table: string) => `DELETE FROM ${table} WHERE title_id IN (SELECT value->>'id' FROM json_each(?1))`;
 const PARTS = [

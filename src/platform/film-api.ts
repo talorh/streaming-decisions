@@ -6,17 +6,24 @@ import { ASKED } from "../shared/services.ts";
 const CLIENT = "streaming-catalogue/1.0";
 const BASE = "https://api.movieofthenight.com/v4";
 const TIMEOUT_MS = 30_000;
-const KEEP_BACK = 20;
+/** Left unspent each month. */
+export const KEEP_BACK = 20;
+/** Titles in a page of a list. */
+export const A_PAGE = 20;
 export type ChangeKind = "new" | "removed" | "expiring";
 export interface FilmPage { shows: unknown[]; changes: unknown[]; next: string | null }
+
+export interface ListQuery { kind: "movie" | "series"; by: "popularity_1week" | "popularity_1year" | "popularity_alltime"; minYear?: number; maxYear?: number }
 
 export class FilmQuotaSpent extends Error { override name = "FilmQuotaSpent"; }
 
 export interface FilmPort {
 	/** A page (25) of what changed since `from`: the newest first, or what leaves soonest. */
 	changes(kind: ChangeKind, o: { from?: Date; cursor?: string | null }): Promise<FilmPage>;
-	/** A page (20) of this week's most popular. */
-	popular(kind: "movie" | "series", cursor?: string | null): Promise<FilmPage>;
+	/** A page (20) of titles, the most popular first. */
+	list(query: ListQuery, cursor?: string | null): Promise<FilmPage>;
+	/** Requests left this month, or null before the first answer has said. */
+	left(): number | null;
 }
 
 interface Answer { shows?: unknown[] | Record<string, unknown>; changes?: unknown[]; hasMore?: boolean; nextCursor?: string; message?: string }
@@ -43,8 +50,10 @@ export function createFilmApi(o: { key: string; fetch?: typeof fetch }): FilmPor
 			change_type: kind, item_type: "show", order_direction: kind === "expiring" ? "asc" : "desc",
 			...(from ? { from: String(Math.floor(from.getTime() / 1000)) } : {}), ...(cursor ? { cursor } : {}),
 		}),
-		popular: (kind, cursor) => get(`popular ${kind}`, "/shows/search/filters", {
-			show_type: kind, series_granularity: "show", order_by: "popularity_1week", order_direction: "desc", ...(cursor ? { cursor } : {}),
+		list: ({ kind, by, minYear, maxYear }, cursor) => get(`${by} ${kind}`, "/shows/search/filters", {
+			show_type: kind, series_granularity: "show", order_by: by, order_direction: "desc",
+			...(minYear ? { year_min: String(minYear) } : {}), ...(maxYear ? { year_max: String(maxYear) } : {}), ...(cursor ? { cursor } : {}),
 		}),
+		left: () => (Number.isFinite(left) ? left : null),
 	};
 }

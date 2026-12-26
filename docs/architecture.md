@@ -8,7 +8,9 @@ One Worker serves everything (`src/index.ts`), with pages made on the server and
 
 **The catalogue** (`src/features/catalogue/`): titles, offers, genres, people and arrivals in D1, from the Streaming Availability API by Movie of the Night. Its terms need the credit in the footer and on About, and forbid republishing the data as an API. `scripts/film-pages.mjs` and `scripts/load-catalogue.mjs` did the first load.
 
-**The nightly refresh** (`src/jobs/refresh-catalogue.ts`, about 3am, live only): what's new, gone and leaving, and the week's popular titles. At most 24 requests, so a month stays under 1,000. Staging's catalogue is only as fresh as its last load.
+**The nightly refresh** (`src/jobs/refresh-catalogue.ts`, about 3am, live only): what's new, gone and leaving, and the week's popular titles. At most 24 requests. Staging's catalogue is only as fresh as its last load.
+
+**Filling in the catalogue** (`src/jobs/fill-catalogue.ts`, straight after the refresh): the first load stopped when the month's requests ran out, so this carries on down the lists, most popular first, a page (20 titles) a request. It only spends what's left once every refresh still to come this month has its 24 put aside, and `fill_progress` keeps its place. When every list has ended it does nothing. To see how it's going, look at `fill-catalogue` in `job_runs`.
 
 **The search index** (`src/jobs/index-titles.ts`, every 15 minutes): titles that are new or changed go into Vectorize through bge-m3.
 

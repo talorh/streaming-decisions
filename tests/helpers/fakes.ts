@@ -1,6 +1,6 @@
 import type { AppConfig } from "../../src/app/config.ts";
 import type { AppDeps } from "../../src/app/deps.ts";
-import type { FilmPage } from "../../src/platform/film-api.ts";
+import type { FilmPage, ListQuery } from "../../src/platform/film-api.ts";
 import type { IndexedTitle } from "../../src/platform/title-index.ts";
 import type { TurnstileCheck } from "../../src/platform/turnstile.ts";
 import { createTestDb } from "./d1-sqlite.ts";
@@ -48,7 +48,9 @@ export class FakeFilms {
 		return this.pages[id]?.shift() ?? NONE;
 	}
 	async changes(kind: string) { return this.next(kind); }
-	async popular(kind: string) { return this.next(kind); }
+	remaining: number | null = null;
+	async list(q: ListQuery, cursor: string | null = null) { return this.next(q.by === "popularity_1week" ? q.kind : `${q.by} ${q.kind} ${cursor ?? "start"}`); }
+	left() { return this.remaining; }
 }
 
 export function createTestDeps(o: { config?: Partial<AppConfig> } = {}) {

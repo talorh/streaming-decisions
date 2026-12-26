@@ -13,6 +13,8 @@ export const DAILY_CRON = "30 16 * * *";
 const FURTHEST_MS = 30 * DAY_MS;
 const PAGES: Record<ChangeKind, number> = { new: 8, removed: 6, expiring: 4 };
 const POPULAR_PAGES = 3;
+/** The film API requests one refresh can use. */
+export const REFRESH_REQUESTS = PAGES.new + PAGES.removed + PAGES.expiring + 2 * POPULAR_PAGES;
 
 const titlesIn = (page: FilmPage): NewTitle[] => page.shows.map((s) => toTitle(s)).filter((t) => t !== null);
 
@@ -49,7 +51,7 @@ export async function refreshCatalogue(deps: AppDeps): Promise<Record<string, un
 			const ids: string[] = [];
 			let cursor: string | null = null;
 			for (let n = 0; n < POPULAR_PAGES; n++) {
-				const page: FilmPage = await deps.films.popular(kind, cursor);
+				const page: FilmPage = await deps.films.list({ kind, by: "popularity_1week" }, cursor);
 				await save(page);
 				ids.push(...titlesIn(page).map((t) => t.id));
 				cursor = page.next;

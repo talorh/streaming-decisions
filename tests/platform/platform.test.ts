@@ -12,12 +12,12 @@ describe("the film API", () => {
 		expect(await films.changes("new", {})).toEqual({ shows: [{ id: "1" }], changes: [], next: "c" });
 		expect(String(fetch.mock.calls[0]?.[0])).toContain("country=au");
 		expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).get("User-Agent")).toBe("streaming-catalogue/1.0");
-		await expect(films.popular("movie")).rejects.toThrow(FilmQuotaSpent);
+		await expect(films.list({ kind: "movie", by: "popularity_1week" })).rejects.toThrow(FilmQuotaSpent);
 		expect(fetch).toHaveBeenCalledTimes(1);
 	});
 	it("says what failed, never the key", async () => {
 		const films = createFilmApi({ key: "very-secret", fetch: answering({ message: "Nope" }, { status: 403 }) });
-		await expect(films.popular("movie")).rejects.toThrow("Film API popular movie failed (403): Nope");
+		await expect(films.list({ kind: "movie", by: "popularity_1week" })).rejects.toThrow("Film API popularity_1week movie failed (403): Nope");
 	});
 });
 

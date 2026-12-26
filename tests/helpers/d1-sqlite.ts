@@ -15,6 +15,8 @@ class Statement {
 	/** Like D1, at most 100 bound values a statement (SQLite on its own allows thousands). */
 	bind(...params: Params) {
 		if (params.length > 100) throw new Error("D1_ERROR: too many SQL variables (D1 allows 100 a statement)");
+		// D1 also allows a LIKE pattern only 50 bytes.
+		if (/\bLIKE\b/i.test(this.sql) && params.some((p) => typeof p === "string" && p.includes("%") && Buffer.byteLength(p) > 50)) throw new Error("D1_ERROR: LIKE or GLOB pattern too complex: SQLITE_ERROR");
 		return new Statement(this.db, this.sql, params);
 	}
 	async first<T>(column?: string): Promise<T | null> {
