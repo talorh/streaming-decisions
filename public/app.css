@@ -1,0 +1,83 @@
+/* The phone's view, and what every page shares. Netflix's colours: black, charcoal and red. Figtree stands in for Netflix
+   Sans, which is Netflix's own and can't be licensed; Bebas Neue is the display face. */
+@font-face{font-family:Figtree;src:url(/fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+@font-face{font-family:"Bebas Neue";src:url(/fonts/bebas-neue.woff2) format("woff2");font-weight:400;font-display:swap}
+:root{color-scheme:dark;--black:#000;--bg:#141414;--up:#232323;--up2:#333;--red:#e50914;--red-dark:#c11119;--hot:#ff6067;--ink:#fff;--soft:#b3b3b3;
+  --ui:"Netflix Sans",Figtree,"Helvetica Neue","Segoe UI",Roboto,Ubuntu,sans-serif;--show:"Bebas Neue","Arial Narrow",Impact,sans-serif;
+  --pad:max(18px,env(safe-area-inset-left));--tabs:calc(62px + env(safe-area-inset-bottom))}
+@view-transition{navigation:auto}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg);-webkit-text-size-adjust:100%;scroll-padding-top:20px}
+body{margin:0;color:var(--ink);font:16px/1.45 var(--ui);overflow-x:clip}
+h1,h2,p,ul,fieldset{margin:0;padding:0;border:0}
+ul{list-style:none}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-radius:6px}
+.ico{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.soft{color:var(--soft)}
+.small{font-size:14px}
+.skip{position:absolute;left:-999px;top:8px;z-index:50;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:6px}
+.skip:focus{left:8px}
+.mark{font:400 31px/1 var(--show);letter-spacing:.02em;color:var(--red);text-decoration:none}
+main{padding-bottom:36px;overflow-x:clip}
+.bar .mark,.barfoot{display:none}
+
+/* The tabs along the bottom */
+.tabs{position:fixed;z-index:20;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--black);padding:5px 6px env(safe-area-inset-bottom);height:var(--tabs);view-transition-name:tabs}
+.tabs a{display:grid;justify-items:center;align-content:center;gap:3px;color:var(--soft);font-size:12.5px;font-weight:600;text-decoration:none}
+.tabs a[aria-current]{color:var(--ink)}
+.tabs a[aria-current] .ico{color:var(--red)}
+
+.top{display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) var(--pad) 10px}
+.pill,.chip{display:inline-flex;flex:none;max-width:100%;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;background:var(--up);font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap}
+.ask{display:flex;align-items:center;gap:11px;margin:0 var(--pad) 14px;min-height:50px;padding:0 16px;border-radius:6px;background:var(--up2);color:#e2e2e2;text-decoration:none}
+.big{font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.02em;padding:calc(20px + env(safe-area-inset-top)) var(--pad) 14px}
+.sub{padding:0 var(--pad) 12px;color:var(--soft);max-width:66ch}
+.said:empty{display:none}
+.said{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 20px;border-radius:6px;background:var(--red);color:#fff;font-weight:700;text-decoration:none}
+.btn.quiet{background:#4d4d4d}
+.btn .ico{width:20px;height:20px}
+.after{padding:24px var(--pad) 0;text-align:center}
+.empty{padding:32px var(--pad)}
+.empty h1,.empty h2{font-size:24px;line-height:1.2}
+.empty p{margin-top:12px;color:var(--soft)}
+.empty .btn{color:#fff}
+.foot{padding:26px var(--pad) calc(var(--tabs) + 24px);border-top:1px solid var(--up);color:var(--soft);font-size:14px;display:grid;gap:10px;justify-items:start}
+.foot button{display:none}
+.foot a{display:inline-block;padding:4px 0}
+
+/* Browse's switches */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);margin:0 var(--pad);background:var(--up);border-radius:8px;padding:4px}
+.seg a{display:grid;place-items:center;min-height:44px;border-radius:6px;font-weight:600;text-decoration:none}
+.seg [aria-current]{background:var(--ink);color:var(--bg)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:14px var(--pad) 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip[aria-current]{background:var(--red);color:#fff}
+.sorts{display:flex;gap:20px;padding:4px var(--pad) 10px}
+.sorts a{display:grid;align-items:center;min-height:44px;color:var(--soft);font-weight:600;font-size:15px;text-decoration:none}
+.sorts [aria-current]{color:var(--ink);box-shadow:inset 0 -3px var(--red)}
+
+/* Find */
+.find{display:flex;gap:6px;margin:0 var(--pad);padding:4px;border-radius:8px;background:var(--up2)}
+.find:focus-within{outline:3px solid var(--ink)}
+.find input{flex:1;height:48px;padding:0 12px;border:0;background:none;outline:0;font-size:16px;appearance:none}
+.find input::placeholder{color:var(--soft)}
+.find button{min-width:68px;border-radius:6px;background:var(--red);font-weight:700}
+.out h2{padding:22px var(--pad) 10px;font-size:20px;line-height:1.25}
+.out .acts{padding:0 var(--pad)}
+.tries a{display:block;padding:14px var(--pad);border-top:1px solid var(--up2);text-decoration:none}
+.wait{padding:36px var(--pad);color:var(--soft)}
+.wait::before{content:"";display:block;width:80px;height:4px;margin-bottom:16px;background:var(--red);animation:wait 1s ease-in-out infinite alternate}
+@keyframes wait{to{width:220px}}
+
+.read{padding:0 var(--pad);max-width:68ch}
+.read h2{font-size:19px;margin-top:26px}
+.read p{margin-top:10px;color:#d6d6d6}
+.alone main{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:16px;max-width:460px;margin:auto;padding:32px var(--pad)}
+.alone h1{font-size:34px;line-height:1.08;font-weight:800;letter-spacing:-.02em}
+.alone .mark{font-size:40px}
+.alone form{min-height:72px}
+@media (prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}@view-transition{navigation:none}}

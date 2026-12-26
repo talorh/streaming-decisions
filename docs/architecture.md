@@ -1,0 +1,19 @@
+# Architecture
+
+One Worker serves everything (`src/index.ts`), with pages made on the server and small module scripts in `public/`.
+
+**A request** (`src/app/handle-request.ts`): the right hostname, same-origin for writes, static files, the check page, the pass, then the route. Every response has the CSP and `noindex`.
+
+**The pass** (`src/auth/pass.ts`): a random id and an end time, signed with HMAC, in a `__Host-` cookie. If Turnstile can't be reached, a pass lasts an hour.
+
+**The catalogue** (`src/features/catalogue/`): titles, offers, genres, people and arrivals in D1, from the Streaming Availability API by Movie of the Night. Its terms need the credit in the footer and on About, and forbid republishing the data as an API. `scripts/film-pages.mjs` and `scripts/load-catalogue.mjs` did the first load.
+
+**The nightly refresh** (`src/jobs/refresh-catalogue.ts`, about 3am, live only): what's new, gone and leaving, and the week's popular titles. At most 24 requests, so a month stays under 1,000. Staging's catalogue is only as fresh as its last load.
+
+**The search index** (`src/jobs/index-titles.ts`, every 15 minutes): titles that are new or changed go into Vectorize through bge-m3.
+
+**A suggestion** (`src/features/find/ask-service.ts`): the AI reads the question into filters; the index finds titles close in meaning and the filters find popular ones, all on services that are on; the AI picks from that numbered list. It can't name a title that isn't on it. When children are mentioned, only family and animation titles are on the list. Each part can fail and there's still an answer.
+
+**Limits**: the zone's rate limit, 10 suggestions a minute an address, 60 a day a pass, 600 a day for the site.
+
+**Pictures** (`/img/`): fetched from the film API's own CDN once, then kept in R2.

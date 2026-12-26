@@ -1,0 +1,49 @@
+/* Titles, wherever they're shown: the big one, rows and grids of posters, picks with a reason, and a title's own page. */
+.hero{position:relative;display:grid;align-items:end;min-height:min(136vw,600px)}
+.hero picture,.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 38%,rgba(20,20,20,.86) 76%,var(--bg))}
+.hero.bare{min-height:180px;background:var(--up)}
+.says{position:relative;z-index:1;padding:0 var(--pad) 6px}
+.says h1{font:400 clamp(46px,13.5vw,60px)/.92 var(--show);text-wrap:balance;overflow-wrap:break-word;margin-bottom:8px}
+.says .line{margin:8px 0 10px;max-width:52ch}
+.acts{display:flex;gap:10px;padding-top:16px}
+.acts .btn{flex:1;max-width:230px;white-space:nowrap;padding:0 12px}
+
+.svcs{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:14px}
+:root{--c:#888}
+.svc::before,.tag{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:7px}
+
+.row{margin-top:26px}
+.row h2{padding:0 var(--pad) 10px;font-size:20px;line-height:1.2;font-weight:700}
+.row h2 a{text-decoration:none}
+.rail{display:flex;gap:8px;overflow-x:auto;padding:3px var(--pad);scroll-snap-type:x proximity;scroll-padding:var(--pad);scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.rail .card{flex:0 0 118px;scroll-snap-align:start}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px;padding:4px var(--pad) 0}
+.card{display:block;text-decoration:none}
+.poster{position:relative;display:block;aspect-ratio:2/3;border-radius:5px;overflow:hidden;background:var(--up2)}
+.poster b{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:10px;font:400 21px/1 var(--show);overflow-wrap:anywhere}
+.poster img{position:relative;display:block;width:100%;height:100%;object-fit:cover}
+.under{display:block;margin-top:6px;font-size:13px;line-height:1.3;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.under.hot{color:var(--hot);font-weight:600}
+
+.pick{display:grid;grid-template-columns:104px 1fr;gap:15px;align-items:center;padding:12px var(--pad);text-decoration:none}
+.what{display:grid;gap:4px}
+.what strong{font-size:19px;line-height:1.15}
+.what .soft{font-size:14px}
+.what .why{margin:3px 0 5px;font-size:16px}
+
+/* A title's page */
+.titled .hero{min-height:min(112vw,520px)}
+.titled .hero.bare{min-height:200px}
+.round{position:absolute;z-index:3;top:calc(12px + env(safe-area-inset-top));left:14px;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--bg)}
+.about{padding:0 var(--pad)}
+.about .side{display:none}
+.about h2{margin:24px 0 8px;font-size:18px}
+.about section h2{margin-top:16px}
+.tale{max-width:66ch}
+.go{--c:#888;display:flex;align-items:center;justify-content:space-between;min-height:56px;margin-top:8px;padding:8px 16px;border-radius:6px;background:var(--up2);border-left:6px solid var(--c);font-weight:700;text-decoration:none}
+.go small{display:block;color:var(--hot);font-size:14px;font-weight:600}
+.go.other{font-weight:500}
+summary{display:flex;align-items:center;min-height:48px;color:var(--soft);cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.people{display:flex;flex-wrap:wrap;gap:8px}

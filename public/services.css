@@ -1,0 +1,23 @@
+/* Each service's colour, for its marks; then the Services and Sport pages. */
+.s-netflix{--c:#e50914}.s-stan{--c:#0a84ff}.s-binge{--c:#ff4fc3}.s-disney{--c:#4a72ff}.s-prime{--c:#1fb6ee}.s-hbo{--c:#a48cff}.s-apple{--c:#f2f2f2}.s-paramount{--c:#2f6bff}
+.s-britbox{--c:#6fd3ff}.s-acorntv{--c:#7ac142}.s-amc{--c:#e8e28a}.s-shudder{--c:#d0342c}.s-crunchyroll{--c:#f47521}.s-hayu{--c:#ff3d6e}.s-mubi{--c:#8aa9ff}.s-kanopy{--c:#e8622c}
+.s-abciview{--c:#2ebdba}.s-sbsondemand{--c:#ffb52e}.s-sevenplus{--c:#ff4438}.s-ninenow{--c:#35b0ff}.s-ten{--c:#5b8cff}.s-tubi{--c:#b061ff}
+.s-kayo{--c:#35d366}.s-stansport{--c:#0a84ff}.s-leaguepass{--c:#f0603a}.s-dazn{--c:#e9f94e}
+legend{padding:22px var(--pad) 8px;color:var(--soft);font-weight:600;font-size:15px}
+.switch{display:flex;align-items:center;gap:13px;min-height:58px;padding:0 var(--pad);border-top:1px solid var(--up2);font-size:17px;font-weight:600;cursor:pointer}
+.switch .tag{width:8px;height:28px;margin:0;border-radius:3px}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch em{position:relative;margin-left:auto;flex:none;width:52px;height:31px;border-radius:16px;background:#4d4d4d;transition:background .15s}
+.switch em::after{content:"";position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;background:#ddd;transition:transform .15s}
+.switch input:checked + em{background:var(--red)}
+.switch input:checked + em::after{transform:translateX(21px);background:#fff}
+.switch input:focus-visible + em{outline:3px solid var(--ink);outline-offset:2px}
+.scripted .after{display:none}
+.sports{padding-top:6px}
+.sports > li{padding:16px var(--pad);border-top:1px solid var(--up2)}
+.sports h2{font-size:19px;line-height:1.2;margin-bottom:8px}
+.sports li li{display:flex;gap:4px;padding:5px 0;color:#d6d6d6;font-size:15px}
+.sports .tag{width:8px;height:auto;flex:none;margin-right:8px}
+.sports b{display:block;color:var(--ink)}
+.sports .off{opacity:.55}
+.seg + .sub{padding-top:16px}

@@ -1,0 +1,68 @@
+/* The desktop view: everything is in one media query, a window at least 1024px wide with a mouse, so a phone or a tablet
+   keeps the usual view to the pixel. The HTML is the same: the tabs along the bottom become a sidebar. Anyone can switch
+   to the phone's view and back (public/view.js): html[data-view="mobile"] turns this layout off. */
+@media (min-width:1024px) and (hover:hover) and (pointer:fine){
+  html[data-view="mobile"] body.desk{max-width:480px;margin:0 auto;border-inline:1px solid var(--up2);min-height:100vh}
+  html[data-view="mobile"] .tabs{max-width:478px;margin:0 auto}
+  html[data-view="mobile"] .foot button{display:block;padding:8px 0;text-decoration:underline}
+  html[data-view="mobile"] .hero{min-height:560px}
+  html[data-view="mobile"] .says h1{font-size:56px}
+  html:not([data-view="mobile"]) body.desk{--pad:clamp(32px,3.2vw,64px);display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:1fr auto;min-height:100vh}
+  html:not([data-view="mobile"]) .bar{grid-row:1/3;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:26px;padding:26px 14px 20px;background:var(--black);view-transition-name:sidebar}
+  html:not([data-view="mobile"]) .bar .mark{display:block;padding:0 12px;font-size:36px}
+  html:not([data-view="mobile"]) .tabs{position:static;display:flex;flex-direction:column;gap:3px;height:auto;padding:0;background:none;view-transition-name:none}
+  html:not([data-view="mobile"]) .tabs a{display:flex;align-items:center;gap:13px;min-height:46px;padding:0 12px;border-radius:6px;font-size:16px}
+  html:not([data-view="mobile"]) .tabs a:hover{color:var(--ink);background:var(--up)}
+  html:not([data-view="mobile"]) .tabs a[aria-current]{background:var(--up2)}
+  html:not([data-view="mobile"]) .barfoot{display:grid;justify-items:start;gap:4px;margin-top:auto;padding:0 12px;color:var(--soft);font-size:14px}
+  html:not([data-view="mobile"]) .barfoot button,html:not([data-view="mobile"]) .barfoot a{padding:6px 0;text-decoration:none}
+  html:not([data-view="mobile"]) .barfoot button:hover,html:not([data-view="mobile"]) .barfoot a:hover{color:var(--ink)}
+  html:not([data-view="mobile"]) .foot{padding-bottom:28px}
+  html:not([data-view="mobile"]) .top{display:none}
+  html:not([data-view="mobile"]) .ask{position:absolute;z-index:3;right:var(--pad);top:24px;width:350px;margin:0;background:rgba(20,20,20,.88);border:1px solid #6b6b6b}
+  html:not([data-view="mobile"]) .hero{min-height:clamp(460px,72vh,780px)}
+  html:not([data-view="mobile"]) .hero::after{background:linear-gradient(90deg,rgba(20,20,20,.9),rgba(20,20,20,.35) 48%,transparent 72%),linear-gradient(transparent 62%,var(--bg))}
+  html:not([data-view="mobile"]) .says{padding-bottom:42px;max-width:760px}
+  html:not([data-view="mobile"]) .says h1{font-size:clamp(68px,6.4vw,112px)}
+  html:not([data-view="mobile"]) .says .line{font-size:18px}
+  html:not([data-view="mobile"]) .acts .btn{flex:none;padding:0 24px}
+  html:not([data-view="mobile"]) .btn:hover{background:var(--red-dark)}
+  html:not([data-view="mobile"]) .btn.quiet:hover{background:#5e5e5e}
+  html:not([data-view="mobile"]) .big{font-size:38px;padding-top:34px}
+  html:not([data-view="mobile"]) .row{position:relative;margin-top:34px}
+  html:not([data-view="mobile"]) .row h2{font-size:22px}
+  html:not([data-view="mobile"]) .rail .card{flex-basis:clamp(150px,11.5vw,212px)}
+  html:not([data-view="mobile"]) .card .poster{transition:transform .16s ease-out}
+  html:not([data-view="mobile"]) .card:hover .poster{transform:scale(1.04)}
+  html:not([data-view="mobile"]) .rail{padding-block:8px}
+  html:not([data-view="mobile"]) .nudge{position:absolute;z-index:2;top:42px;bottom:28px;width:44px;display:grid;place-items:center;background:rgba(0,0,0,.72);opacity:0;transition:opacity .15s}
+  html:not([data-view="mobile"]) .row:hover .nudge,html:not([data-view="mobile"]) .nudge:focus-visible{opacity:1}
+  html:not([data-view="mobile"]) .nudge[hidden]{display:none}
+  html:not([data-view="mobile"]) .nudge.prev{left:0}
+  html:not([data-view="mobile"]) .nudge.next{right:0}
+  html:not([data-view="mobile"]) .nudge.next svg{transform:scaleX(-1)}
+  html:not([data-view="mobile"]) .grid{grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:24px 14px}
+  html:not([data-view="mobile"]) .seg{max-width:440px}
+  html:not([data-view="mobile"]) .chips{flex-wrap:wrap}
+  html:not([data-view="mobile"]) .chip:not([aria-current]):hover{background:var(--up2)}
+  html:not([data-view="mobile"]) .find{max-width:760px}
+  html:not([data-view="mobile"]) .tries{max-width:calc(760px + 2 * var(--pad))}
+  html:not([data-view="mobile"]) .tries a:hover{background:var(--up)}
+  html:not([data-view="mobile"]) .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));padding:0 calc(var(--pad) - 14px)}
+  html:not([data-view="mobile"]) .pick{grid-template-columns:140px 1fr;gap:20px;padding:14px;border-radius:8px}
+  html:not([data-view="mobile"]) .pick:hover{background:var(--up)}
+  html:not([data-view="mobile"]) .about{display:grid;grid-template-columns:250px minmax(0,720px);gap:44px;padding-top:12px}
+  html:not([data-view="mobile"]) .about .side{display:block;padding-top:16px}
+  html:not([data-view="mobile"]) .go:hover{background:#444}
+  html:not([data-view="mobile"]) .round{position:absolute;left:calc(232px + var(--pad));top:24px}
+  html:not([data-view="mobile"]) .switches{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:0 32px;padding:0 var(--pad)}
+  html:not([data-view="mobile"]) .switch{padding:0}
+  html:not([data-view="mobile"]) .sports{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:0 32px;padding:6px var(--pad)}
+  html:not([data-view="mobile"]) .sports > li{padding:18px 0}
+}
+@media (min-width:600px) and (max-width:1023.98px){
+  .grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+  .rail .card{flex-basis:140px}
+  .hero{min-height:480px}
+  .titled .hero{min-height:420px}
+}

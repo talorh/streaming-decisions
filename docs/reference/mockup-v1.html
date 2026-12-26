@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Decisions phone mockup</title>
+<meta name="claude:search" content="A clickable phone mockup of a what-to-watch app for Australian streaming services. Browse illustrated posters in rows, filter movies, TV and sport, search by title, actor or description, and switch services on and off. Black and charcoal with red highlights, similar to Netflix or JustWatch. All listings are sample data.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75..125,500..900&family=Instrument+Sans:wght@400;500;600;700&family=Limelight&family=Chango&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#141414;--up:#262626;--up2:#383838;--red:#e50914;--hot:#ff6067;--ink:#fff;--soft:#b3b3b3;
+--ui:"Instrument Sans",system-ui,sans-serif;--show:"Anybody","Arial Black",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--ui);overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;text-align:left;cursor:pointer}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+[hidden]{display:none!important}
+.aside{display:none}
+.phone{position:relative;height:100%;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.view{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding-bottom:28px}
+/* bottom tabs */
+.tabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:#000;padding:6px 8px 10px}
+.tabs button{display:grid;justify-items:center;gap:2px;min-height:52px;align-content:center;color:var(--soft);font-size:13px;font-weight:600;border-radius:14px}
+.tabs svg{width:24px;height:24px}
+.tabs [aria-current]{color:#fff}.tabs [aria-current] svg{color:var(--red)}
+svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* home */
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 10px}
+.mark{color:var(--red);font:800 23px/1 var(--show);font-stretch:118%}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:22px;background:var(--up);font-weight:600;font-size:14px}
+.dots{display:flex}.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--up);margin-left:-5px}.dots i:first-child{margin:0}
+.ask{display:flex;align-items:center;gap:10px;margin:2px 18px 16px;width:calc(100% - 36px);min-height:52px;padding:0 16px;border-radius:16px;background:var(--up2);color:#e6e6e6;font-weight:500}
+.ask svg{width:22px;flex:none}
+.hero{position:relative;display:block;width:100%;height:392px;overflow:hidden}
+.hero .art{position:absolute;inset:0;width:100%;height:100%}
+.hero::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,var(--bg) 94%)}
+.hero div{position:absolute;z-index:1;inset:auto 18px 0}
+.hero h1{font:900 45px/.92 var(--show);font-stretch:88%;text-wrap:balance}
+.hero p{margin-top:9px;max-width:32ch;font-size:16px}
+.acts{display:flex;gap:10px;padding:14px 18px 4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:14px;background:var(--red);color:#fff;font-weight:700;text-align:center;flex:1}
+.btn.q{background:var(--up2);color:var(--ink)}
+.row{margin-top:26px}
+.row>h2{font-size:20px;line-height:1.2;font-weight:700;padding:0 18px 11px}
+.rail{display:flex;gap:10px;overflow-x:auto;padding:3px 18px;scroll-snap-type:x proximity;scroll-padding:18px;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.rail .card{flex:0 0 122px;scroll-snap-align:start}
+.card{display:block;width:100%}
+.poster{container-type:inline-size;position:relative;display:block;aspect-ratio:2/3;border-radius:10px;overflow:hidden;color:#fff}
+.poster .art{position:absolute;inset:0;width:100%;height:100%}
+.poster b{position:absolute;inset:9px 8px auto;font:900 calc(var(--z)*1cqw)/1 var(--show);font-stretch:80%;text-wrap:balance;overflow-wrap:break-word}
+.f1 b{font-family:Limelight,serif;font-weight:400}.f2 b{font-family:Chango,sans-serif;font-weight:400}
+.low b{inset:auto 8px 10px}
+.dk{color:#26101a}
+.card small{display:block;margin-top:6px;font-size:13px;line-height:1.3;color:var(--soft)}
+.card small.hot{color:var(--hot);font-weight:600}
+/* browse */
+.h{font:800 31px/1 var(--show);font-stretch:108%;padding:20px 18px 14px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);margin:0 18px;background:var(--up);border-radius:14px;padding:4px}
+.seg button{min-height:44px;border-radius:11px;text-align:center;font-weight:600}
+.seg [aria-pressed=true]{background:var(--ink);color:#141414}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:14px 18px 4px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:var(--up);font-weight:500;font-size:15px}
+.chip[aria-pressed=true]{background:var(--red);color:#fff;font-weight:700}
+.meta{display:flex;justify-content:space-between;align-items:center;padding:8px 18px 10px;color:var(--soft);font-size:14px}
+.meta button{min-height:44px;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px;padding:0 18px}
+.sport li{padding:15px 18px;border-top:1px solid var(--up2);display:grid;grid-template-columns:52px 1fr;gap:4px 14px;align-items:center}
+.sport .art{width:52px;height:52px;border-radius:50%;grid-row:span 2}
+.sport h3{font-size:18px;line-height:1.2}
+.svc{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+.svc span{display:inline-flex;align-items:center;gap:6px}.svc i,.sw i{width:10px;height:10px;border-radius:3px;flex:none}
+.off{color:var(--soft)}
+/* search */
+.find{display:flex;gap:8px;margin:0 18px;background:var(--up2);border-radius:16px;padding:4px 4px 4px 16px;color:#fff}
+.find input{flex:1;border:0;background:none;outline:0;font-size:16px;height:48px}
+.find:focus-within{outline:3px solid #fff;outline-offset:2px}
+.find input::placeholder{color:#b3b3b3}
+.find button{min-width:64px;border-radius:12px;background:var(--red);color:#fff;font-weight:700;text-align:center}
+.lead{padding:20px 18px 10px;font-weight:600;font-size:18px;line-height:1.3}
+.tries button{display:block;width:100%;padding:14px 18px;min-height:48px;border-top:1px solid var(--up2);color:var(--ink)}
+.pick{display:grid;grid-template-columns:104px 1fr;gap:15px;width:100%;padding:14px 18px;align-items:center}
+.pick h3{font-size:19px;line-height:1.15}
+.pick p{font-size:15px;margin:6px 0 8px}
+.pick .fact{color:var(--soft);font-size:14px;margin:3px 0 0}
+.wait{padding:34px 18px;color:var(--soft)}
+.wait::before{content:"";display:block;height:5px;width:90px;border-radius:3px;background:var(--red);margin-bottom:14px;animation:w 1s ease-in-out infinite alternate}
+@keyframes w{to{width:210px}}
+/* services */
+.sub{padding:0 18px 12px;color:var(--soft)}
+.sw{display:flex;align-items:center;gap:13px;width:100%;min-height:58px;padding:0 18px;border-top:1px solid var(--up2);font-weight:600;font-size:17px}
+.sw i{width:16px;height:30px;border-radius:5px}
+.sw em{margin-left:auto;width:52px;height:31px;border-radius:16px;background:var(--up2);position:relative;transition:background .15s}
+.sw em::after{content:"";position:absolute;width:25px;height:25px;border-radius:50%;left:3px;top:3px;background:var(--soft);transition:transform .15s}
+.sw[aria-checked=true] em{background:var(--red)}.sw[aria-checked=true] em::after{transform:translateX(21px);background:#fff}
+.grp{padding:22px 18px 8px;font-size:15px;color:var(--soft);font-weight:600}
+/* title sheet */
+.sheet{position:absolute;inset:0;z-index:5;background:var(--bg);overflow-y:auto;padding-bottom:30px;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet .hero{height:330px}
+.x{position:absolute;z-index:3;right:14px;top:14px;width:46px;height:46px;border-radius:50%;background:#141414;display:grid;place-items:center}
+.x svg{width:22px}
+.sheet section{padding:12px 18px 0}
+.sheet h2{font-size:17px;margin:22px 0 6px}
+.go{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;margin-top:8px;padding:0 16px;border-radius:14px;background:var(--up2);font-weight:700}
+.go i{width:14px;height:28px;border-radius:5px}.go span{margin-left:auto;color:var(--hot)}
+.cast{display:flex;flex-wrap:wrap;gap:8px}
+.toast{position:absolute;z-index:9;left:18px;right:18px;bottom:88px;padding:13px 16px;border-radius:14px;background:var(--ink);color:#141414;font-weight:600}
+@media(min-width:760px){
+ body{overflow:auto;background:#2b2b2b}
+ .stage{min-height:100%;display:flex;align-items:center;justify-content:center;gap:clamp(28px,6vw,90px);padding:28px}
+ .phone{width:390px;height:800px;flex:none;border-radius:46px;border:9px solid #000;box-shadow:0 26px 0 -10px #1a1a1a}
+ .aside{display:block;max-width:300px}
+ .aside h2{font:800 38px/1.02 var(--show);margin-bottom:14px}
+ .aside button{display:block;width:100%;min-height:48px;border-top:1px solid #555;font-weight:600}
+ .aside p{margin-top:18px;font-size:15px}
+}
+@media(max-width:759px){.stage{height:100%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="aside"><h2>Decisions on a phone</h2>
+<button data-jump="home">Home</button><button data-jump="browse">Browse movies</button><button data-jump="sport">Where to watch sport</button><button data-jump="ask">Ask for a family film</button><button data-jump="actor">Search for an actor</button><button data-jump="title">A title's page</button><button data-jump="services">My services</button>
+<p>Sample data: the listings aren't checked, the AI picks are simulated, and the drawn posters stand in for the real ones.</p></div>
+<main class="phone" id="phone">
+<div class="view" id="view" tabindex="-1"></div>
+<nav class="tabs" id="tabs" aria-label="Main"></nav>
+<div id="over"></div>
+<div class="toast" id="toast" role="status" hidden></div>
+</main>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const S={netflix:['Netflix','#e5202b'],stan:['Stan','#1b8cff'],binge:['Binge','#ff5fc4'],disney:['Disney+','#3a66e8'],prime:['Prime Video','#27b4ee'],hbo:['HBO Max','#a99bff'],apple:['Apple TV','#f3f3f3'],paramount:['Paramount+','#2f6bff'],iview:['ABC iview','#2ed3c0'],sbs:['SBS On Demand','#ffb52e'],seven:['7plus','#ff4a3d'],nine:['9Now','#36b6ff'],ten:['10','#5b8cff'],kayo:['Kayo Sports','#35d366'],league:['NBA League Pass','#f0603a']};
+const GROUPS=[['Subscriptions',['netflix','stan','binge','disney','prime','hbo','apple','paramount']],['Free',['iview','sbs','seven','nine','ten']],['Sport',['kayo','league']]];
+// name,type,year,length,score,genres,cast,services,scene,palette(sky top, sky low, mid, dark, light),font class,line,overview,flags
+const T=[
+['Hunt for the Wilderpeople','movie',2016,101,86,['Comedy','Adventure','Family'],['Sam Neill','Julian Dennison','Rima Te Wiata'],['netflix','stan'],'trees',['#f2a35e','#f7d9a0','#4f7a4c','#1f3b2b','#fff0c9'],'','A runaway kid and a grumpy uncle go bush.','A city kid and his foster uncle go missing in the New Zealand bush, and a national manhunt follows.',{fam:1,neu:1}],
+['Paddington 2','movie',2017,103,89,['Family','Comedy'],['Ben Whishaw','Hugh Grant','Sally Hawkins'],['netflix','binge'],'hat',['#2d6fa8','#9fd0dd','#1c4a78','#c7252c','#ffe7b0'],'f2','Kind, funny and just as good for the adults.','Paddington takes on odd jobs to buy a present for his aunt, then the present is stolen.',{fam:1}],
+['The Castle','movie',1997,85,82,['Comedy'],['Michael Caton','Anne Tenney','Eric Bana'],['stan'],'house',['#77c4e6','#f6e6b4','#d79a4e','#6b3a22','#fff'],'f2 dk','A family refuses to sell up to the airport.','The Kerrigans love their home beside the runway. When they are told to leave, Darryl takes it to court.',{}],
+['Mad Max: Fury Road','movie',2015,120,89,['Action','Adventure'],['Tom Hardy','Charlize Theron','Nicholas Hoult'],['binge','hbo'],'road',['#e2541b','#ffc05a','#b63a12','#3a0f0c','#ffe9a8'],'','One long chase, and it never lets up.','Max and Furiosa race across the desert with a warlord and his army right behind them.',{left:4}],
+['Knives Out','movie',2019,130,83,['Mystery','Comedy'],['Daniel Craig','Ana de Armas','Chris Evans'],['stan','prime'],'knives',['#30222b','#6d2f3a','#c9a877','#1a1016','#f7e3bd'],'f1','A whodunnit that is fun to argue about.','A famous crime writer is found dead, and everyone in his family has a reason.',{neu:1}],
+['Moana','movie',2016,107,79,['Family','Adventure'],["Auli'i Cravalho",'Dwayne Johnson'],['disney'],'sea',['#ff9d6b','#ffe0a3','#1f9fb0','#0d5470','#fff3cf'],'','Big songs and a bigger ocean.','A chief’s daughter sails past the reef to save her island, with help from a demigod.',{fam:1}],
+['Jurassic Park','movie',1993,127,85,['Adventure','Sci-fi'],['Sam Neill','Laura Dern','Jeff Goldblum'],['netflix','binge'],'trees',['#0f2a33','#2f6a63','#184539','#081a18','#ffe05c'],'','Still thrilling, and a bit scary for little ones.','A preview tour of a dinosaur theme park goes badly wrong when the power fails.',{left:6}],
+['The Dish','movie',2000,101,74,['Comedy','Drama'],['Sam Neill','Patrick Warburton','Roy Billing'],['stan','iview'],'dish',['#1c3a78','#e58f6a','#b6713e','#4a2a22','#f6f1e6'],'','A sheep paddock helps put a man on the moon.','In 1969 a small crew at the Parkes radio telescope has to bring the moon landing to the world.',{fam:1,left:9}],
+['Red Dog','movie',2011,92,73,['Family','Drama','Comedy'],['Josh Lucas','Rachael Taylor'],['stan','prime'],'dune',['#4aa7cf','#f5d3a0','#cf5a2c','#7c2415','#fff'],'','Outback yarns about one very loyal dog.','In a Pilbara mining town, everyone has a story about the dog who belonged to them all.',{fam:1}],
+['Spider-Man: Into the Spider-Verse','movie',2018,117,91,['Action','Family','Sci-fi'],['Shameik Moore','Hailee Steinfeld','Jake Johnson'],['netflix','binge'],'city',['#e0185e','#ff8a4a','#3b1a78','#150a35','#6df2ff'],'low','Looks like a comic book come to life.','Brooklyn teenager Miles Morales gets powers and meets spider heroes from other worlds.',{fam:1,neu:1}],
+['Bluey','tv',2018,3,95,['Family','Comedy'],['David McCormack','Melanie Zanetti'],['iview','disney'],'house',['#6fc3f2','#d7f1ff','#79bb58','#2b5aa0','#fff6c2'],'f2 dk','Seven minutes each, and parents like it too.','A blue heeler pup, her little sister and their mum and dad turn everything into a game.',{fam:1}],
+['Severance','tv',2022,2,90,['Thriller','Sci-fi','Drama'],['Adam Scott','Britt Lower','Patricia Arquette'],['apple'],'hall',['#d8ece9','#a9cfcb','#5f9b99','#1f4a50','#ffffff'],'dk','An office mystery that gets under your skin.','Staff at Lumon have their work and home memories split in two. Then one of them starts asking why.',{neu:1}],
+['Slow Horses','tv',2022,5,88,['Thriller','Comedy'],['Gary Oldman','Jack Lowden','Kristin Scott Thomas'],['apple'],'city',['#41585a','#b9b48b','#2c3c3f','#12191b','#ffd766'],'','Washed-up spies with a very rude boss.','MI5 agents who made a mess of things are sent to Slough House, where they are meant to give up.',{}],
+['Fisk','tv',2021,3,84,['Comedy'],['Kitty Flanagan','Julia Zemiro','Marty Sheargold'],['iview','netflix'],'hall',['#d7b48a','#c08d5a','#8f5f3a','#4b2c1e','#fff'],'f2','A brown suit, bad manners and lots of wills.','Helen Tudor-Fisk takes a job at a shabby suburban law firm that handles wills and probate.',{}],
+['Deadloch','tv',2023,2,81,['Mystery','Comedy'],['Kate Box','Madeleine Sami','Nina Oyama'],['prime'],'sea',['#22343f','#8aa6a4','#28505c','#0d2029','#e8efe0'],'f1','A murder mystery with a filthy sense of humour.','Two detectives who can’t stand each other chase a killer through a sleepy Tasmanian town.',{}],
+['Andor','tv',2022,2,91,['Sci-fi','Drama','Action'],['Diego Luna','Stellan Skarsgård','Genevieve O’Reilly'],['disney'],'space',['#101c33','#a14f3c','#d98a56','#0b1120','#ffe2bd'],'','Star Wars for people who like a slow burn.','A thief with no cause is drawn into the first days of a rebellion.',{}],
+['The Bear','tv',2022,4,87,['Drama','Comedy'],['Jeremy Allen White','Ayo Edebiri','Ebon Moss-Bachrach'],['disney'],'flame',['#123a63','#1f6aa1','#ff8b2e','#0a1f38','#ffe08a'],'','Stressful, warm and it will make you hungry.','A fine-dining chef comes home to run his family’s sandwich shop.',{left:12}],
+['Colin from Accounts','tv',2022,2,83,['Comedy','Romance'],['Harriet Dyer','Patrick Brammall'],['binge'],'city',['#ffb3a1','#ffe5bd','#e0697a','#83304f','#fff'],'dk','Two strangers, one injured dog, plenty of cringe.','Ashley and Gordon are thrown together by a car accident and the dog they now have to look after.',{neu:1}]
+].map((a,i)=>({id:i,name:a[0],type:a[1],year:a[2],len:a[3],score:a[4],genres:a[5],cast:a[6],on:a[7],scene:a[8],p:a[9],cls:a[10],line:a[11],about:a[12],...a[13]}));
+const SPORT=[['AFL',['kayo','seven'],'#c8202f'],['NRL',['kayo','nine'],'#2f8f4e'],['Cricket',['kayo','seven'],'#b4452a'],['NBA',['league','kayo','prime'],'#e07a2f'],['NBL',['kayo','ten'],'#8a55d6'],['Premier League',['stan'],'#d8dde6'],['A-League',['paramount','ten'],'#e3b23c'],['Formula 1',['kayo'],'#d11f2d'],['Tennis',['nine','stan'],'#c3dc3b'],['UFC',['paramount'],'#8f959c']];
+let n=0;
+function art(t){const [a,b,m,d,l]=t.p,g='g'+n++,R=(x,y,w,h,f,o='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${o}/>`,P=(p,f,o='')=>`<path d="${p}" fill="${f}" ${o}/>`,C=(x,y,r,f,o='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`;
+const K={
+dune:()=>C(145,120,30,l)+P('M0 205Q60 165 120 195T200 180V300H0Z',m)+P('M0 245Q80 200 200 250V300H0Z',d)+P('M50 212l5-16 9-4 5 5 9 2-1 5-9 2-1 14h-4l-2-9h-6l-1 9Z',d),
+road:()=>C(100,150,44,l)+P('M0 180L45 160 90 178 130 158 200 182V300H0Z',m)+P('M94 182h12L190 300H10Z',d)+P('M99 190h2l3 24h-8ZM95 226h10l5 34H90Z',l)+P('M0 190Q20 150 48 176T95 184L30 200 0 215Z',a,'opacity=".7"'),
+house:()=>C(158,110,20,l)+P('M0 200Q100 165 200 200V300H0Z',m)+P('M42 190L100 142 158 190V252H42Z',d)+P('M32 194L100 134 168 194 160 200 100 150 40 200Z',l)+R(60,204,26,24,l)+R(110,204,28,48,b)+P('M0 262Q100 240 200 262V300H0Z',m),
+trees:()=>C(140,105,26,l)+P('M0 190L30 130 55 185 85 120 115 185 145 135 175 185 200 145V300H0Z',m)+P('M-10 270L28 160 62 262 100 175 135 265 170 165 215 270V300H-10Z',d)+R(96,254,5,16,l)+C(98.5,250,4,l)+R(108,260,4,10,l)+C(110,257,3,l),
+sea:()=>C(100,140,38,l)+P('M0 170H200V300H0Z',m)+P('M104 122v56h34Q136 146 104 122ZM98 134v44H72Q76 154 98 134Z',l)+P('M66 182h76l-14 16H80Z',d)+P('M0 214q25-18 50 0t50 0 50 0 50 0V300H0Z',d,'opacity=".6"')+P('M0 250q25-18 50 0t50 0 50 0 50 0V300H0Z',d),
+city:()=>{let o=C(140,108,34,l,'opacity=".9"');[[0,150,38],[34,178,34],[66,134,36],[100,168,40],[138,146,30],[166,184,36]].forEach(([x,y,w],i)=>{o+=R(x,y,w,170,i%2?m:d);for(let r=0;r<7;r++)for(let c=0;c<3;c++)if((r*3+c*5+i)%4==0)o+=R(x+6+c*9,y+10+r*16,5,8,l)});return o},
+hall:()=>P('M0 0H200V300H0Z',b)+P('M0 0L70 110V200L0 300ZM200 0L130 110V200L200 300Z',m)+P('M70 200H130L200 300H0Z',d)+R(70,110,60,90,a)+R(88,138,24,62,d)+P('M80 60h40l8 26H72Z',l)+C(100,156,6,l)+R(95,163,10,30,l),
+space:()=>{let o='';for(let i=0;i<26;i++)o+=C((i*67)%200,(i*41)%190,(i%3+1)*.6,l);return o+C(120,150,54,m)+P('M120 96A54 54 0 0 1 120 204A76 76 0 0 0 120 96Z',d,'opacity=".55"')+P('M0 240Q60 215 200 246V300H0Z',d)+P('M52 232l8-46 8 46Z',d)},
+hat:()=>P('M0 215H200V300H0Z',m)+P('M58 168Q60 96 100 98T142 168Z',d)+P('M58 152h84v16H58Z','#7d1319')+`<ellipse cx="100" cy="172" rx="72" ry="15" fill="${d}"/>`+R(62,206,78,54,'#8a4e2b','rx="6"')+P('M88 206v-10h26v10','none','stroke="#5a2f19" stroke-width="5"')+R(74,206,7,54,l)+R(121,206,7,54,l),
+knives:()=>{let o='';for(let i=0;i<18;i++)o+=`<g transform="rotate(${i*20} 100 175)">${P('M96 125L100 66 105 125Z',i%2?l:m)}${R(97,125,7,16,d)}</g>`;return o+C(100,175,31,d)+C(100,175,13,m)},
+dish:()=>C(42,70,13,l)+P('M0 232Q100 206 200 232V300H0Z',m)+P('M88 176h26l12 66H76Z',d)+P('M40 122Q60 196 160 172Q120 164 40 122Z',l)+P('M40 122Q96 118 160 172Q90 168 40 122Z',b)+P('M98 146L122 104','none',`stroke="${l}" stroke-width="4"`)+C(123,102,6,d),
+flame:()=>P('M100 92Q150 150 134 196T100 232T64 194Q60 160 84 142Q88 122 100 92Z',m)+P('M101 150Q124 182 114 206T98 224T82 200Q84 180 101 150Z',l)+P('M34 226H166Q160 266 100 266T34 226Z',d)+R(160,230,50,9,d)
+};
+return `<svg class="art" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><linearGradient id="${g}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset=".75" stop-color="${b}"/></linearGradient>${R(0,0,200,300,`url(#${g})`)}${K[t.scene]()}</svg>`}
+const fit=t=>Math.min(15,(t.cls.includes('f2')?98:122)/Math.max(...t.name.split(/[ -]/).map(w=>w.length))).toFixed(1);
+const I={home:'M3 11l9-7 9 7v9H3zM10 20v-6h4v6',browse:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5',services:'M4 8h10M18 8h2M4 16h2M10 16h10M16 6v4M8 14v4',x:'M5 5l14 14M19 5L5 19'},ico=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[k]}"/></svg>`;
+let st={tab:'home',kind:'movie',genre:'All',sort:'Popular',q:'',ran:'',on:['netflix','stan','binge','disney','iview','sbs','seven','nine','kayo']},tm,tt,back;
+const live=()=>T.filter(t=>t.on.some(s=>st.on.includes(s)));
+const mine=t=>t.on.filter(s=>st.on.includes(s));
+const len=t=>t.type=='movie'?`${t.len} min`:`${t.len} seasons`;
+const names=a=>a.map(s=>S[s][0]).join(', ');
+const card=(t,note)=>`<button class="card" data-t="${t.id}" aria-label="${esc(t.name)}"><span class="poster ${t.cls}">${art(t)}<b style="--z:${fit(t)}">${esc(t.name)}</b></span><small class="${note?'hot':''}">${note||names(mine(t).slice(0,1))}</small></button>`;
+const rail=(h,l,f)=>l.length?`<section class="row"><h2>${h}</h2><div class="rail">${l.map(t=>card(t,f&&f(t))).join('')}</div></section>`:'';
+const svc=a=>`<div class="svc">${a.map(s=>`<span class="${st.on.includes(s)?'':'off'}"><i style="background:${S[s][1]}"></i>${S[s][0]}</span>`).join('')}</div>`;
+const none=`<p class="lead">Nothing on the services you have switched on.</p><div class="acts"><button class="btn" data-go="services">Choose services</button></div>`;
+const V={
+home(){const l=live(),h=l[0];return `<header class="top"><span class="mark">Decisions</span><button class="pill" data-go="services"><span class="dots">${st.on.slice(0,4).map(s=>`<i style="background:${S[s][1]}"></i>`).join('')}</span>${st.on.length} services</button></header>
+<button class="ask" data-go="search">${ico('search')}What does everyone feel like?</button>`+(h?`<button class="hero" data-t="${h.id}">${art(h)}<div><h1>${esc(h.name)}</h1><p>${esc(h.line)}</p></div></button><div class="acts"><button class="btn" data-open="${mine(h)[0]}">Watch on ${S[mine(h)[0]][0]}</button><button class="btn q" data-t="${h.id}">Details</button></div>`+rail('New this week',l.filter(t=>t.neu))+rail('For the whole family',l.filter(t=>t.fam))+rail('Leaving soon',l.filter(t=>t.left).sort((a,b)=>a.left-b.left),t=>t.left+' days left')+rail('Easy laughs',l.filter(t=>t.genres.includes('Comedy')))+rail('Series to start',l.filter(t=>t.type=='tv')):none)+`<p class="sub" style="padding-top:28px;font-size:14px">Mockup with sample data: listings aren’t checked, AI picks are simulated, and drawn posters stand in for the real ones.</p>`},
+browse(){const seg=`<h1 class="h">Browse</h1><div class="seg">${[['movie','Movies'],['tv','TV shows'],['sport','Sport']].map(([k,x])=>`<button data-kind="${k}" aria-pressed="${st.kind==k}">${x}</button>`).join('')}</div>`;
+if(st.kind=='sport'){const a=SPORT.map(s=>[...s,s[1].some(x=>st.on.includes(x))]).sort((x,y)=>y[3]-x[3]);return seg+`<p class="sub" style="padding-top:16px">Where each sport is shown. Services you don’t have are dimmed.</p><ul class="sport">${a.map(([x,w,c])=>`<li><svg class="art" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" fill="${c}"/><path d="M-4 40Q26 8 56 34V60H-4Z" fill="#141414" opacity=".35"/><circle cx="33" cy="19" r="7" fill="#fff"/></svg><h3>${x}</h3>${svc(w)}</li>`).join('')}</ul>`}
+const all=live().filter(t=>t.type==st.kind),gs=['All',...new Set(all.flatMap(t=>t.genres))],l=all.filter(t=>st.genre=='All'||t.genres.includes(st.genre));if(st.sort=='Top rated')l.sort((a,b)=>b.score-a.score);if(st.sort=='Newest')l.sort((a,b)=>b.year-a.year);
+return seg+`<div class="chips">${gs.map(g=>`<button class="chip" data-genre="${g}" aria-pressed="${st.genre==g}">${g}</button>`).join('')}</div><div class="meta"><span>${l.length} on your services</span><button data-sort>Sort: ${st.sort}</button></div>`+(l.length?`<div class="grid">${l.map(t=>card(t)).join('')}</div>`:none)},
+search(){return `<h1 class="h">Find something</h1><form class="find" id="form"><input id="q" name="q" aria-label="Title, actor or description" placeholder="Title, actor or a description" autocomplete="off" enterkeyhint="search" value="${esc(st.q)}"><button>Find</button></form><div id="out" aria-live="polite">${st.ran?results(st.ran):tries}</div>`},
+services(){return `<h1 class="h">My services</h1><p class="sub">Only what’s switched on shows up in rows, search and suggestions. Saved on this phone.</p>${GROUPS.map(([h,l])=>`<h2 class="grp">${h}</h2>${l.map(s=>`<button class="sw" role="switch" aria-checked="${st.on.includes(s)}" data-sw="${s}"><i style="background:${S[s][1]}"></i>${S[s][0]}<em></em></button>`).join('')}`).join('')}`}};
+const tries=`<h2 class="lead">Try describing it</h2><div class="tries">${['Something funny under 2 hours the kids can watch','A clever mystery for after bedtime','Sam Neill','A thriller series to get stuck into'].map(x=>`<button data-try="${x}">${x}</button>`).join('')}</div>`;
+const pick=(t,why)=>`<button class="pick" data-t="${t.id}"><span class="poster ${t.cls}">${art(t)}<b style="--z:${fit(t)}">${esc(t.name)}</b></span><span><h3>${esc(t.name)}</h3><p class="fact">${t.year}, ${len(t)}, rated ${t.score}</p><p>${esc(why)}</p>${svc(mine(t))}</span></button>`;
+function results(q){const w=q.toLowerCase().trim(),l=live();
+const ti=l.filter(t=>t.name.toLowerCase().includes(w));if(ti.length)return `<h2 class="lead">${ti.length==1?'1 title':ti.length+' titles'} for “${esc(q)}”</h2>`+ti.map(t=>pick(t,t.line)).join('');
+const ac=l.filter(t=>t.cast.some(c=>c.toLowerCase().includes(w)));if(ac.length){const who=ac[0].cast.find(c=>c.toLowerCase().includes(w));return `<h2 class="lead">${esc(who)} on your services</h2>`+ac.map(t=>pick(t,t.line)).join('')}
+const W={Comedy:/fun|laugh|comed|light|silly/,Family:/kid|famil|child|year old|everyone/,Mystery:/myster|whodunn|clever|crime|detect/,Thriller:/thrill|tense|spy|spies/,Action:/action|chase|explo/,'Sci-fi':/sci|space|future/,Drama:/drama|sad|serious/,Adventure:/adventure|outdoors/,Romance:/roman|love|date/},want=Object.keys(W).filter(g=>W[g].test(w)),tv=/series|show|season|binge/.test(w),mv=/movie|film|hour|min/.test(w),h=w.match(/(\d+)\s*h/),m=w.match(/(\d+)\s*m/),max=h?h[1]*60:m?+m[1]:0;
+const kid=want.includes('Family');
+const r=l.filter(t=>(!tv||t.type=='tv')&&(!mv||t.type=='movie')&&(!max||t.type=='tv'||t.len<=max)&&(!kid||t.fam)).map(t=>[t,want.filter(g=>t.genres.includes(g)).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]||b[0].score-a[0].score).slice(0,3);
+return r.length?`<h2 class="lead">${r.length==1?'One pick':r.length+' picks'} for tonight</h2>`+r.map(([t])=>pick(t,t.line)).join('')+`<div class="acts"><button class="btn q" data-clear>Try something else</button></div>`:`<h2 class="lead">No match on your services</h2><p class="sub">Try fewer details, or switch on another service.</p><div class="acts"><button class="btn" data-clear>Start again</button><button class="btn q" data-go="services">My services</button></div>`}
+function draw(keep){const v=$('#view'),y=v.scrollTop;v.innerHTML=V[st.tab]();v.scrollTop=keep?y:0;$('#tabs').innerHTML=[['home','Home'],['browse','Browse'],['search','Find'],['services','Services']].map(([k,x])=>`<button data-go="${k}" ${st.tab==k?'aria-current="page"':''}>${ico(k)}${x}</button>`).join('')}
+function go(tab,o){shut();Object.assign(st,{tab},o);draw()}
+function run(q){q=q.trim();if(!q)return;st.q=q;st.ran='';clearTimeout(tm);if(st.tab!='search'){st.tab='search';draw()}$('#q').value=q;$('#out').innerHTML='<p class="wait">Looking through your services</p>';tm=setTimeout(()=>{st.ran=q;const o=$('#out');if(o)o.innerHTML=results(q)},850)}
+function open(id){const t=T[id];back=document.activeElement;$('#view').inert=$('#tabs').inert=true;$('#over').innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(t.name)}"><button class="x" data-x aria-label="Close">${ico('x')}</button><div class="hero">${art(t)}<div><h1>${esc(t.name)}</h1></div></div><section><p style="color:var(--soft)">${t.year}, ${len(t)}, ${t.genres.join(', ')}</p><p style="margin-top:4px">Rated <b>${t.score}</b> out of 100</p><h2>Watch it on</h2>${mine(t).map(s=>`<button class="go" data-open="${s}"><i style="background:${S[s][1]}"></i>${S[s][0]}<span>Open</span></button>`).join('')}${t.left?`<p style="margin-top:10px;color:var(--hot)">Leaves in ${t.left} days</p>`:''}<h2>What it’s about</h2><p>${esc(t.about)}</p><h2>Cast</h2><div class="cast">${t.cast.map(c=>`<button class="chip" data-try="${esc(c)}">${esc(c)}</button>`).join('')}</div></section>${rail('More like this',live().filter(x=>x!=t&&x.genres.some(g=>t.genres.includes(g))).slice(0,6))}</div>`;$('.x').focus({preventScroll:true})}
+function shut(){$('#over').innerHTML='';$('#view').inert=$('#tabs').inert=false;if(back?.isConnected)back.focus({preventScroll:true})}
+function toast(x){const e=$('#toast');e.textContent=x;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2400)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.jump)return({home:()=>go('home'),browse:()=>go('browse',{kind:'movie',genre:'All'}),sport:()=>go('browse',{kind:'sport'}),ask:()=>{shut();run('Something funny under 2 hours the kids can watch')},actor:()=>{shut();run('Sam Neill')},title:()=>{go('home');open(1)},services:()=>go('services')})[d.jump]();
+if('x'in d)shut();else if(d.go){go(d.go);if(d.go=='search'&&!st.ran)$('#q').focus()}else if(d.t)open(+d.t);else if(d.open)toast(`This would open ${S[d.open][0]}`);
+else if(d.kind){st.kind=d.kind;st.genre='All';draw()}else if(d.genre){st.genre=d.genre;const x=$('.chips').scrollLeft;draw(1);$('.chips').scrollLeft=x}
+else if('sort'in d){const o=['Popular','Top rated','Newest'];st.sort=o[(o.indexOf(st.sort)+1)%3];draw(1)}
+else if(d.sw){st.on=st.on.includes(d.sw)?st.on.filter(s=>s!=d.sw):[...st.on,d.sw];b.setAttribute('aria-checked',st.on.includes(d.sw))}
+else if(d.try){shut();run(d.try)}else if('clear'in d){st.q=st.ran='';draw();$('#q').focus()}});
+document.addEventListener('submit',e=>{e.preventDefault();run($('#q').value)});
+document.addEventListener('input',e=>{if(e.target.id=='q')st.q=e.target.value});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&$('.sheet'))shut()});
+const start=d=>{if(d&&d.tab)Object.assign(st,d);draw()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>st);hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>

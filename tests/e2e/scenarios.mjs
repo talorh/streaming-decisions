@@ -1,0 +1,97 @@
+// What a family does on the site, as a browser sees it. Each gets a fresh browser context.
+import assert from "node:assert/strict";
+
+const noOverflow = async (page) => assert.deepEqual(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "the page scrolls sideways");
+const names = (page, css) => page.locator(css).evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+
+export const SCENARIOS = [
+	{ name: "every page fits the screen", async run({ page, base }) {
+		for (const path of ["/", "/browse?genre=comedy", "/browse?kind=series", "/sport", "/find", "/find?q=laugh", "/services", "/about", "/title/1", "/title/999"]) {
+			await page.goto(base + path);
+			await noOverflow(page);
+		}
+	} },
+	{ name: "genre chips show their whole names", async run({ page, base }) {
+		await page.goto(`${base}/browse`);
+		const cut = await page.locator(".chips .chip").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
+		assert.deepEqual(cut, []);
+	} },
+	{ name: "each service shows its own colour", async run({ page, base }) {
+		await page.goto(`${base}/services`);
+		const colours = await page.locator(".switch .tag").evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+		assert.ok(new Set(colours).size > 15, `only ${new Set(colours).size} colours`);
+		assert.ok(!colours.includes("rgb(136, 136, 136)"), "a service has no colour");
+	} },
+	{ name: "switching a service off takes its titles away", async run({ page, base }) {
+		await page.goto(`${base}/browse?genre=mystery`);
+		assert.equal((await names(page, ".grid .card")).length, 1);
+		await page.goto(`${base}/services`);
+		await page.locator("label", { has: page.locator('input[value="stan"]') }).click();
+		await page.getByText("Saved.").waitFor();
+		await page.goto(`${base}/browse?genre=mystery`);
+		await page.getByText("Nothing here on your services").waitFor();
+	} },
+	{ name: "describing something gets picks with reasons", async run({ page, base, site }) {
+		site.index.near = ["1", "2"];
+		site.ai.answers = [{ kind: "movie" }, { picks: [{ n: 2, why: "Silly from start to finish." }] }];
+		await page.goto(base);
+		await page.locator(".ask").click();
+		await page.locator("#q").fill("something funny for tonight");
+		await page.locator("#q").press("Enter");
+		await page.getByText("Silly from start to finish.").waitFor();
+		await noOverflow(page);
+		await page.locator(".pick").click();
+		await page.locator("#watch .go").first().waitFor();
+	} },
+	{ name: "too many questions says so and offers another try", async run({ page, base, site }) {
+		site.fake.allowed = false;
+		await page.goto(`${base}/find?q=something+funny+for+tonight`);
+		await page.getByText("Wait a minute").waitFor();
+		await page.getByRole("link", { name: "Try again" }).waitFor();
+	} },
+	{ name: "an actor's name finds what they're in", async run({ page, base }) {
+		await page.goto(`${base}/find?q=toni+collette`);
+		await page.getByRole("heading", { name: "Toni Collette on your services" }).waitFor();
+		assert.equal((await names(page, ".grid .card")).length, 1);
+	} },
+	{ name: "Show more adds the next page in place", async run({ page, base }) {
+		await page.goto(`${base}/browse?genre=comedy`);
+		await page.locator("#more").click();
+		await page.waitForFunction(() => document.querySelectorAll("#grid .card").length === 60);
+		assert.equal(await page.locator("#more").count(), 0);
+	} },
+	{ name: "Back from a title returns to where it was opened", async run({ page, base }) {
+		await page.goto(`${base}/browse?genre=comedy`);
+		await page.locator(".card").first().click();
+		await page.waitForURL("**/title/*");
+		await page.locator("[data-back]").click();
+		await page.waitForURL("**/browse?genre=comedy");
+	} },
+	{ name: "a poster that can't load leaves the title's name", async run({ page, base, site }) {
+		site.deps.pictures.kept = async () => null;
+		site.deps.pictures.fetchAndKeep = async () => null;
+		await page.goto(`${base}/browse?genre=comedy`);
+		// Only the first: posters further down wait to be scrolled to.
+		await page.waitForFunction(() => !document.querySelector(".card").querySelector("img"));
+		assert.equal(await page.locator(".card .poster b").first().textContent(), "Laugh 1");
+	} },
+	{ name: "nobody without a pass gets past the door", async run({ page, base, site }) {
+		site.state.pass = false;
+		await page.goto(`${base}/browse?genre=comedy`);
+		await page.getByRole("heading", { name: "What are we watching?" }).waitFor();
+		assert.match(page.url(), /\/check\?next=%2Fbrowse%3Fgenre%3Dcomedy$/);
+		await noOverflow(page);
+	} },
+	{ name: "the desktop view has a sidebar and can switch to the phone's", only: "desktop", async run({ page, base }) {
+		await page.goto(base);
+		const bar = () => page.locator(".tabs").evaluate((e) => getComputedStyle(e).position);
+		assert.equal(await bar(), "static");
+		await page.getByRole("button", { name: "More titles" }).first().waitFor({ state: "attached" });
+		await page.getByRole("button", { name: "Use the phone view" }).click();
+		assert.equal(await bar(), "fixed");
+		await page.reload();
+		assert.equal(await bar(), "fixed");
+		await page.getByRole("button", { name: "Use the computer view" }).click();
+		assert.equal(await bar(), "static");
+	} },
+];

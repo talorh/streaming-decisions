@@ -1,0 +1,19 @@
+# What's on Cloudflare
+
+Account `aedc13c6c38a9b3b87360001281eadd0`, zone talor.org `6dc3b0655cc771d8fa489100021707b7`. Only these belong to Decisions.
+
+| What | Live | Staging |
+|---|---|---|
+| Worker | `decisions` | `staging-decisions` |
+| Address | decisions.talor.org | staging-decisions.talor.org |
+| D1 | `decisions` `f0343e03-9dd0-4941-99af-81db42512f4c` | `decisions-staging` `4b539d65-989a-49a4-963a-06c3309a8465` |
+| Vectorize (1024, cosine, `kind` index) | `decisions` | `decisions-staging` |
+| Turnstile site key | `0x4AAAAAAHBwQN3NdWRr6mnj` | `0x4AAAAAAHBwQdVjJe8-4LeI` |
+
+Shared: the R2 bucket `decisions-posters`, the Artifacts repo `talor-random/decisions`, and the zone rate limit in `infra/zone-talor-org/rate-limit.json`, which names only these two hosts.
+
+**Secrets**, in `.secrets.production.json` and `.secrets.staging.json` (git-ignored) and sent with a deploy: `TURNSTILE_SECRET`, `PASS_SECRET` (changing it ends every pass), `STREAMING_API_KEY`.
+
+**Migrations**: `npx cf d1 migrations apply <id> --dir migrations`. `npm run staging` does staging's. Apply live's before a release.
+
+**Workers Builds** isn't connected yet: that's done in the dashboard (Worker `decisions`, Settings, Builds; repo `talor-random/decisions`, branch `main`, build `npm ci && npm run check`, deploy `npm run deploy:builds`). Until then release with `npm run release -- --bootstrap`.

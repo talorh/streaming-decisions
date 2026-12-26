@@ -1,0 +1,13 @@
+{
+	"name": "Decisions rate limit",
+	"kind": "zone",
+	"phase": "http_ratelimit",
+	"rules": [
+		{
+			"description": "Decisions: the check and suggestions, 30 per 10 seconds",
+			"expression": "(http.host in {\"decisions.talor.org\" \"staging-decisions.talor.org\"} and (http.request.uri.path eq \"/check\" or starts_with(http.request.uri.path, \"/api/\")))",
+			"action": "block",
+			"ratelimit": { "characteristics": ["ip.src", "cf.colo.id"], "period": 10, "requests_per_period": 30, "mitigation_timeout": 10 }
+		}
+	]
+}

@@ -1,0 +1,62 @@
+import type { AppConfig } from "../../src/app/config.ts";
+import type { AppDeps } from "../../src/app/deps.ts";
+import type { FilmPage } from "../../src/platform/film-api.ts";
+import type { IndexedTitle } from "../../src/platform/title-index.ts";
+import type { TurnstileCheck } from "../../src/platform/turnstile.ts";
+import { createTestDb } from "./d1-sqlite.ts";
+
+export const NOW = new Date("2026-12-26T00:00:00.000Z");
+export const TEST_CONFIG: AppConfig = { turnstileSiteKey: "site-key", turnstileSecret: "secret", passSecret: "pass-secret", filmKey: "film-key", siteHost: "decisions.talor.org", staging: false };
+
+export class FakeAi {
+	/** Answers in turn: the reading of the question, then the picks. An Error is thrown. */
+	answers: unknown[] = [];
+	asked: Array<{ system: string; question: string }> = [];
+	embedDown = false;
+	async json(system: string, question: string) {
+		this.asked.push({ system, question });
+		const next = this.answers.shift();
+		if (next === undefined || next instanceof Error) throw next ?? new Error("Workers AI gave no answer");
+		return next;
+	}
+	async embed(texts: string[]) {
+		if (this.embedDown) throw new Error("Workers AI embed didn't answer");
+		return texts.map(() => [1, 2, 3]);
+	}
+}
+export class FakeIndex {
+	near: string[] = [];
+	saved: IndexedTitle[] = [];
+	async save(titles: IndexedTitle[]) { this.saved.push(...titles); }
+	async closest() { return this.near; }
+}
+const NONE: FilmPage = { shows: [], changes: [], next: null };
+export class FakeFilms {
+	pages: Record<string, FilmPage[]> = {};
+	calls: string[] = [];
+	down = new Set<string>();
+	private next(id: string) {
+		this.calls.push(id);
+		if (this.down.has(id)) throw new Error(`Film API ${id} didn't answer`);
+		return this.pages[id]?.shift() ?? NONE;
+	}
+	async changes(kind: string) { return this.next(kind); }
+	async popular(kind: string) { return this.next(kind); }
+}
+
+export function createTestDeps(o: { config?: Partial<AppConfig> } = {}) {
+	const ai = new FakeAi(), index = new FakeIndex(), films = new FakeFilms();
+	const fake = { check: { result: "ok", detail: "" } as TurnstileCheck, allowed: true, pictures: new Map<string, string>(), fetched: [] as string[], now: NOW };
+	const limit = { allows: async () => fake.allowed };
+	const deps: AppDeps = {
+		db: createTestDb(), config: { ...TEST_CONFIG, ...o.config }, ai, index, films, askLimit: limit, checkLimit: limit,
+		pictures: {
+			kept: async (key) => { const had = fake.pictures.get(key); return had === undefined ? null : new Response(had).body; },
+			fetchAndKeep: async (key, url) => { fake.fetched.push(url); fake.pictures.set(key, "jpeg"); return new TextEncoder().encode("jpeg").buffer as ArrayBuffer; },
+		},
+		turnstile: { verify: async () => fake.check },
+		assets: { fetch: async () => new Response("asset") },
+		now: () => fake.now,
+	};
+	return { deps, ai, index, films, fake };
+}
