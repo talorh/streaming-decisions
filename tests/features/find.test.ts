@@ -51,7 +51,7 @@ describe("suggestions", () => {
 		index.near = ["2", "1"];
 		ai.answers = [READ, { picks: [{ n: 1, why: "Warm <b>and</b> silly." }, { n: 1, why: "Again." }, { n: 99, why: "Made up." }] }];
 		const page = await answer(await (await client(deps)).postJson("/api/suggest", { q: "something cosy" }));
-		expect(page).toContain("One for tonight");
+		expect(page).toContain("Best match<");
 		expect(page).toContain("Paddington 2");
 		expect(page).toContain("Warm &lt;b&gt;and&lt;/b&gt; silly.");
 		expect(page).not.toMatch(/Made up|Again/);
@@ -122,11 +122,25 @@ describe("suggestions", () => {
 			await (await client(deps)).postJson("/api/suggest", { q });
 			return ai.list;
 		};
-		expect(await list({ means: { name: "Golf Mad", year: null } })).toMatch(/what a fan of it would put on next[\s\S]*1\. Golf Mad[\s\S]*2\. School Mad/);
+		expect(await list({ means: { name: "Golf Mad", year: null } })).toMatch(/what a fan of it would watch next[\s\S]*1\. Golf Mad[\s\S]*2\. School Mad/);
 		expect(await list({ like: { name: "Golf Mad", year: null } })).toMatch(/Leave the named title itself out[\s\S]*School Mad/);
 		expect(await list({ skills: ["mood", "nonsense"] })).toContain("how it leaves them feeling");
 		expect(await list({}, "a film for the kids")).toContain("The youngest one decides");
 		expect((await list({ kids: true, person: "Adam Sandler", skills: ["mood", "series"] })).match(/Advice for this kind/g)).toHaveLength(2);
+	});
+
+	it("ranks matches by how well they fit, and keeps others apart in groups that say why", async () => {
+		const { deps, ai, index } = createTestDeps();
+		await keep(deps, ["40", "41", "42", "43", "44", "45"].map((id) => show(id, `Film ${id}`)));
+		index.near = ["40", "41", "42", "43", "44", "45"];
+		ai.answers = [READ, { picks: [{ n: 1, fit: 60, why: "Half of it." }, { n: 2, fit: 96, why: "All of it." }, { n: 3, fit: 20, why: "Same star only." }],
+			more: [{ heading: "More <b>with</b> the star", titles: [3, 2, 4, 4, 99] }, { heading: "Only one left", titles: [3, 5] }, { heading: "Broken" }, { heading: "Two others", titles: [5, 6] }] }];
+		const page = await answer(await (await client(deps)).postJson("/api/suggest", { q: "a film about something" }));
+		const at = (text: string) => { const i = page.indexOf(text); expect([text, i > -1]).toEqual([text, true]); return i; };
+		const order = ["Best matches", "Spot on", "All of it.", "Partly matches", "Half of it.", "You might also like", "More &lt;b&gt;with&lt;/b&gt; the star", "/title/42", "/title/43", "Two others", "/title/44", "/title/45"].map(at);
+		expect(order).toEqual([...order].sort((a, b) => a - b));
+		expect(page).not.toMatch(/Same star only|Only one left|Broken/);
+		expect(page.match(/href="\/title\/41"/g)).toHaveLength(1);
 	});
 
 	it("lets the AI search for more, by title, person, story and genre, then pick from what it found", async () => {

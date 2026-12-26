@@ -4,7 +4,7 @@
 - **My services.** Switches for 22 Australian services, kept in a cookie on the device. The big subscriptions and the free services start on. Everything else on the site uses only what's on.
 - **Home.** One title to fill the screen (a different one each day) and rows: popular this week, new, for the family, leaving soon, comedy, series, crime, action, true stories, highly rated. A row with fewer than 4 titles is left out.
 - **Browse.** Movies or TV shows; by genre; popular, top rated or newest.
-- **Find.** One box. A title or an actor is answered from the catalogue. A description goes to the AI, which picks up to 5 titles from the family's services and says why. Someone named in a description ("an Adam Sandler movie the kids can watch") limits it to what they're in.
+- **Find.** One box. A title or an actor is answered from the catalogue. A description goes to the AI, which ranks up to 5 titles that match, says why and how well, and puts others they might like in groups headed with the reason. Someone named in a description ("an Adam Sandler movie the kids can watch") limits it to what they're in.
 - **A title.** Where to watch it (yours first), what it's about, cast, director and similar titles.
 
 Left out on purpose: sport (no free source lists what's on, and a switch that finds nothing to watch isn't wanted), rent and buy, paid add-on channels, and G, PG and M classifications (the film API has none, and the site says so).

@@ -22,6 +22,6 @@ export function card(t: Card, note?: string): SafeHtml {
 export const rail = (name: string, cards: Card[], more?: string, note?: (t: Card) => string): SafeHtml =>
 	html`<section class="row"><h2>${more ? html`<a href="${more}">${name}</a>` : name}</h2><div class="rail" tabindex="0" role="group" aria-label="${name}">${cards.map((t) => card(t, note?.(t)))}</div></section>`;
 
-/** A title with why it's here. */
-export const pick = (t: Card, why: string): SafeHtml =>
-	html`<a class="pick" href="/title/${t.id}">${poster(t)}<span class="what"><strong>${t.name}</strong><span class="soft">${facts(t)}</span><span class="why">${why}</span>${serviceDots(t.services)}</span></a>`;
+/** A title with why it's here, and how well it matches. */
+export const pick = (t: Card, why: string, fit?: string): SafeHtml =>
+	html`<a class="pick" href="/title/${t.id}">${poster(t)}<span class="what">${fit ? html`<span class="fit">${fit}</span>` : ""}<strong>${t.name}</strong><span class="soft">${facts(t)}</span><span class="why">${why}</span>${serviceDots(t.services)}</span></a>`;

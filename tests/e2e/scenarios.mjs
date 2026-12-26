@@ -33,11 +33,13 @@ export const SCENARIOS = [
 	} },
 	{ name: "describing something gets picks with reasons", async run({ page, base, site }) {
 		site.index.near = ["1", "2"];
-		site.ai.answers = [{ kind: "movie" }, { picks: [{ n: 2, why: "Silly from start to finish." }] }];
+		site.ai.answers = [{ kind: "movie" }, { picks: [{ n: 2, fit: 95, why: "Silly from start to finish." }], more: [{ heading: "More easy laughs", titles: [3, 4, 5, 6] }] }];
 		await page.goto(base);
 		await page.locator("#q").fill("something funny for tonight");
 		await page.locator("#q").press("Enter");
 		await page.getByText("Silly from start to finish.").waitFor();
+		await page.getByText("Spot on").waitFor();
+		await page.getByRole("heading", { name: "More easy laughs" }).waitFor();
 		await noOverflow(page);
 		await page.locator(".pick").click();
 		await page.locator("#watch .go").first().waitFor();

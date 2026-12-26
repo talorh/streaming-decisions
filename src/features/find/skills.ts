@@ -16,17 +16,17 @@ const around = (t: Card | null): Look[] => (t ? [...t.cast.slice(0, 2).map(perso
 export const SKILLS: Record<SkillId, Skill> = {
 	clue: {
 		when: "a joke, a quote, a silly headline or a half remembered plot that points to one title",
-		how: "Put the title they mean first, then its sequels and prequels. Fill the rest with what a fan of it would put on next: the same star in the same kind of role first, then the same humour or the same sort of hero in another setting. Sharing only a topic (another film with golf in it) is the weakest reason.",
+		how: "The picks are the title they mean, then its sequels and prequels, and nothing else unless it fits every detail too. In the groups put what a fan of it would watch next, one reason to a group: the same star in the same kind of role; the same sort of story or hero with different people; the same humour. Don't fill every group with one star.",
 		start: (_f, anchor) => around(anchor),
 	},
 	like: {
 		when: "wants more like a title they name",
-		how: "Work out what makes the named title loved: its humour, pace, warmth, stakes and hero. Match that rather than its topic. Leave the named title itself out, but its sequels are welcome. Offer a spread: a sure thing, a close cousin and one they may not have heard of.",
+		how: "Work out what makes the named title loved: its humour, pace, warmth, stakes and hero. Match that rather than its topic. Leave the named title itself out, but its sequels are welcome. The picks are the closest in feel; the groups each take one thing they may love about it, such as its star, its kind of story or its humour.",
 		start: (_f, anchor) => around(anchor),
 	},
 	family: {
 		when: "different ages or tastes watching together: parents, teenagers, grandparents, the whole family",
-		how: "Everyone in the room has to enjoy it, so the fussiest one decides: nothing that would embarrass teenagers in front of Nan, nothing babyish, nothing slow. Prefer live action adventure and comedy with jokes for grown ups too. Keep to any length they give. Offer different kinds, so there's something to argue over.",
+		how: "Everyone in the room has to enjoy it, so the fussiest one decides: nothing that would embarrass teenagers in front of Nan, nothing babyish, nothing slow. Prefer live action adventure and comedy with jokes for grown ups too. Keep to any length they give. Use the groups for different directions, so there's something to argue over.",
 		start: () => [genre("adventure"), about("a warm, funny adventure that teenagers, parents and grandparents all enjoy together")],
 	},
 	kids: {
@@ -41,7 +41,7 @@ export const SKILLS: Record<SkillId, Skill> = {
 	},
 	star: {
 		when: "names an actor or director whose work they want",
-		how: "Only offer what that person is really in or made. Lead with what they're best loved for that suits the rest of what was said, then show their range. Leave out documentaries and specials about them unless that's what was asked for.",
+		how: "Only offer what that person is really in or made. Lead with what they're best loved for that suits the rest of what was said. Group the others by kind, such as their serious roles, or by who they often work with. Leave out documentaries and specials about them unless that's what was asked for.",
 		start: (f) => (f.person ? [person(f.person)] : []),
 	},
 	series: {

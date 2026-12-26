@@ -18,6 +18,8 @@ const changes = (id, pages, change_type) => ({ id, pages, path: "/changes", quer
 const PLAN = [
 	titles("hot-movie", 10, "movie", "popularity_1week"), titles("hot-series", 10, "series", "popularity_1week"),
 	changes("new", 30, "new"), changes("expiring", 24, "expiring"),
+	// The past year's popularity runs out of well-known older films within a few pages, so those come by all time.
+	titles("alltime-movie", 400, "movie", "popularity_alltime", { year_max: 2019 }), titles("alltime-series", 150, "series", "popularity_alltime", { year_max: 2019 }),
 	titles("free-movie", 40, "movie", "popularity_1year", { catalogs: free }), titles("free-series", 40, "series", "popularity_1year", { catalogs: free }),
 	titles("movie-2020s", 160, "movie", "popularity_1year", { year_min: 2020 }),
 	titles("movie-2005s", 160, "movie", "popularity_1year", { year_min: 2005, year_max: 2019 }),

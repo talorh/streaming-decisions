@@ -4,7 +4,7 @@ import type { AppDeps } from "../../app/deps.ts";
 import { tooMany } from "../../app/errors.ts";
 import { clip } from "../../shared/words.ts";
 import type { Card } from "../catalogue/catalogue-repository.ts";
-import type { Filters, Picked } from "./ask-prompts.ts";
+import type { Filters, Picked, PickedGroup } from "./ask-prompts.ts";
 import { candidates } from "./candidates.ts";
 import { pickTitles } from "./pick-titles.ts";
 import { orElse } from "./or-else.ts";
@@ -13,13 +13,16 @@ import { searchesFor } from "./searches.ts";
 import { SKILLS, skillsFor } from "./skills.ts";
 import { clearOldUse, countUse, SITE } from "./usage-repository.ts";
 
-export interface Pick { title: Card; why: string }
+/** `fit`: how much of what they said is true of it, from 0 to 100. */
+export interface Pick { title: Card; why: string; fit: number | null }
+/** Others they might like, and what connects them to the question. */
+export interface Group { heading: string; titles: Card[] }
 /** `missing`: the title both readings say is meant, when it isn't on the services that are on. */
-export interface Suggestions { picks: Pick[]; byAi: boolean; missing: string | null }
+export interface Suggestions { picks: Pick[]; more: Group[]; byAi: boolean; missing: string | null }
 
 /** A day's suggestions: one visitor's, and the whole site's (what the AI can cost has a ceiling whoever is asking). */
 export const A_VISITOR_A_DAY = 60, SITE_A_DAY = 300;
-const MOST_PICKS = 5, FALLBACK_PICKS = 6, MOST_SEQUELS = 2;
+const MOST_PICKS = 5, FALLBACK_PICKS = 6, MOST_SEQUELS = 2, SEQUEL_FIT = 75, WORST_FIT = 50, MOST_GROUPS = 3, IN_A_GROUP = 4;
 const OPEN: Filters = { kind: null, genres: [], avoid: [], max_minutes: null, min_year: null, max_year: null, kids: false, person: null, means: null, similar: [], like: null, skills: [], meaning: "" };
 
 /** Children are mentioned: their list doesn't depend on the AI having read the question. */
@@ -41,29 +44,42 @@ export async function suggest(deps: AppDeps, question: string, services: string[
 	const missing = read.sure && !meant ? (filters.means?.name ?? null) : null;
 	const asked = [`What they said: ${question}`, `Children watching: ${filters.kids ? "yes" : "not mentioned"}`,
 		...skills.map((id) => `Advice for this kind of question: ${SKILLS[id].how}`),
-		meant ? `They may mean number 1, ${meant.name}. If its story fits what they said, put it first. If another on the list fits every detail better, put that first.` : ""].filter(Boolean).join("\n");
+		meant ? `They may mean number 1, ${meant.name}. If its story fits what they said, it scores highest. If another on the list fits every detail better, score that higher.` : ""].filter(Boolean).join("\n");
 	const said = await orElse("pick", pickTitles(deps, search, asked, start, orElse), null);
 	const picks = said ? withMeant(chosen(said.picks, said.titles), read.sure ? meant : null, series) : [];
-	if (picks.length || said) return { picks, byAi: true, missing };
-	return { picks: start.slice(0, FALLBACK_PICKS).map((title) => ({ title, why: clip(title.overview, 130) })), byAi: false, missing };
+	if (said) return { picks, more: grouped(said.more, said.titles, picks), byAi: true, missing };
+	return { picks: start.slice(0, FALLBACK_PICKS).map((title) => ({ title, why: clip(title.overview, 130), fit: null })), more: [], byAi: false, missing };
 }
 
-/** A title both readings named is always among the picks (first, when the AI passed over it), with its sequels after it. */
+/** A title both readings named is always the first pick, with its sequels straight after it. */
 function withMeant(picks: Pick[], meant: Card | null, series: Card[]): Pick[] {
 	if (!meant) return picks;
 	const had = (t: Card) => picks.find((p) => p.title.id === t.id);
-	const first = had(meant) ?? { title: meant, why: "This sounds like the one you mean." };
-	const sequels = series.slice(0, MOST_SEQUELS).map((t) => had(t) ?? { title: t, why: clip(t.overview, 130) });
-	const front = [first, ...sequels];
+	const first = had(meant) ?? { title: meant, why: "This sounds like the one you mean.", fit: 95 };
+	const sequels = series.slice(0, MOST_SEQUELS).map((t) => had(t) ?? { title: t, why: clip(t.overview, 130), fit: SEQUEL_FIT });
+	const front = [first, ...sequels.sort((a, b) => (b.fit ?? 0) - (a.fit ?? 0))];
 	return [...front, ...picks.filter((p) => !front.some((f) => f.title.id === p.title.id))].slice(0, MOST_PICKS);
 }
 
-/** Only numbers on the list count, each once. */
+/** The best match first. Only numbers on the list count, each once, and only ones that match at least half of what was said. */
 function chosen(said: Picked[], titles: Card[]): Pick[] {
 	const picks = new Map<string, Pick>();
-	for (const { n, why } of said) {
+	for (const { n, why, fit } of [...said].sort((a, b) => b.fit - a.fit)) {
 		const title = titles[n - 1];
-		if (title && !picks.has(title.id) && picks.size < MOST_PICKS) picks.set(title.id, { title, why: clip(why, 220) });
+		if (title && fit >= WORST_FIT && !picks.has(title.id) && picks.size < MOST_PICKS) picks.set(title.id, { title, why: clip(why.replace(/\s*[—–]\s*/g, ", "), 220), fit });
 	}
 	return [...picks.values()];
+}
+
+/** The groups, without anything already shown above them. One title isn't a group. */
+function grouped(said: PickedGroup[], titles: Card[], picks: Pick[]): Group[] {
+	const shown = new Set(picks.map((p) => p.title.id));
+	const groups: Group[] = [];
+	for (const g of said) {
+		const fresh = g.titles.flatMap((n) => titles[n - 1] ?? []).filter((t, i, all) => !shown.has(t.id) && all.indexOf(t) === i).slice(0, IN_A_GROUP);
+		if (fresh.length < 2 || groups.length === MOST_GROUPS) continue;
+		for (const t of fresh) shown.add(t.id);
+		groups.push({ heading: clip(g.heading, 60), titles: fresh });
+	}
+	return groups;
 }

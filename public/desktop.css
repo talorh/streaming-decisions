@@ -32,6 +32,8 @@
   html:not([data-view="mobile"]) .big{font-size:38px;padding-top:34px}
   html:not([data-view="mobile"]) .row{position:relative;margin-top:34px}
   html:not([data-view="mobile"]) .row h2{font-size:22px}
+  html:not([data-view="mobile"]) .also .row{margin-top:10px}
+  html:not([data-view="mobile"]) .also .row h2{font-size:18px}
   html:not([data-view="mobile"]) .rail .card{flex-basis:clamp(150px,11.5vw,212px)}
   html:not([data-view="mobile"]) .card .poster{transition:transform .16s ease-out}
   html:not([data-view="mobile"]) .card:hover .poster{transform:scale(1.04)}
