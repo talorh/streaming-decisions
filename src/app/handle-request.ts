@@ -41,11 +41,13 @@ async function respond(req: Request, url: URL, deps: AppDeps, router: Router): P
 	return await match.handler({ req, url, params: match.params, deps, passId, services: chosenServices(readCookie(req, SERVICES_COOKIE)) });
 }
 
-/** Without a pass, a page goes to the check and comes back. Anything else gets its error page, or JSON for a script. */
+/** Without a pass, a page goes to the check and comes back. A script (which would follow it unseen) gets the 401. Anything
+ * else gets its error page, or JSON from /api/. */
 function failed(req: Request, url: URL, err: unknown): Response {
 	const api = url.pathname.startsWith("/api/");
 	const known = err instanceof HttpError;
-	if (!api && known && err.status === 401) return redirect(`/check?next=${encodeURIComponent(req.method === "GET" ? url.pathname + url.search : "/")}`);
+	const byScript = !["navigate", null].includes(req.headers.get("Sec-Fetch-Mode"));
+	if (!api && !byScript && known && err.status === 401) return redirect(`/check?next=${encodeURIComponent(req.method === "GET" ? url.pathname + url.search : "/")}`);
 	const ray = req.headers.get("cf-ray")?.split("-")[0] || null;
 	const status = known ? err.status : 500;
 	if (status >= 500) {

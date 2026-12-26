@@ -50,7 +50,7 @@ export type Look = z.infer<typeof look>;
 export type Picked = z.infer<typeof picked>;
 export type PickedGroup = z.infer<typeof group>;
 /** Picks or searches: an answer with neither isn't one. */
-export const pickSchema = z.object({ picks: z.array(picked).optional(), more: z.array(group.nullable().catch(null)).catch([]).default([]), look: z.array(look).optional() })
+export const pickSchema = z.object({ picks: z.array(picked.nullable().catch(null)).transform((p) => p.filter((x) => x !== null)).optional(), more: z.array(group.nullable().catch(null)).catch([]).default([]), look: z.array(look).optional() })
 	.refine((x) => x.picks !== undefined || x.look !== undefined, "neither picks nor searches").transform((x) => ({ picks: x.picks ?? [], more: x.more.filter((g) => g !== null), look: x.picks?.length ? [] : (x.look ?? []) }));
 
 export const shortlist = (titles: Card[]): string =>

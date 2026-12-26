@@ -2,13 +2,15 @@ import { describe, expect, it } from "vitest";
 import { listCards } from "../../src/features/catalogue/catalogue-repository.ts";
 import { fillCatalogue, MOST_A_NIGHT, spare } from "../../src/jobs/fill-catalogue.ts";
 import { indexTitles } from "../../src/jobs/index-titles.ts";
-import { lastGoodRun, runJob } from "../../src/jobs/job-runs.ts";
+import { runJob } from "../../src/jobs/job-runs.ts";
 import { mix, REFRESH_REQUESTS, refreshCatalogue } from "../../src/jobs/refresh-catalogue.ts";
 import { createTestDeps, NOW } from "../helpers/fakes.ts";
 import { keep, option, show } from "../helpers/titles.ts";
 
 const page = (shows: unknown[], changes: unknown[] = [], next: string | null = null) => ({ shows, changes, next });
 const arrived = (showId: string) => ({ showId, service: { id: "netflix" }, streamingOptionType: "subscription", timestamp: NOW.getTime() / 1000 - 3600 });
+
+const run = (deps: Parameters<typeof refreshCatalogue>[0]) => deps.db.prepare("SELECT ok, ran_at FROM job_runs WHERE job = 'refresh-catalogue'").first();
 
 describe("the nightly refresh", () => {
 	it("adds what's new, takes away what has gone, and sets the week's popular ones", async () => {
@@ -19,7 +21,7 @@ describe("the nightly refresh", () => {
 		const now = { services: ["netflix"], now: NOW, limit: 9 };
 		expect((await listCards(deps.db, { ...now, hot: true })).map((t) => t.name)).toEqual(["Fresh", "Hot"]);
 		expect((await listCards(deps.db, { ...now, arrivedSince: "2026-12-20" })).map((t) => t.name)).toEqual(["Fresh"]);
-		expect(await lastGoodRun(deps.db, "refresh-catalogue")).toEqual(NOW);
+		expect(await run(deps)).toEqual({ ok: 1, ran_at: NOW.toISOString() });
 	});
 
 	it("carries on past a step that fails, then says so and asks for the same days again", async () => {
@@ -28,7 +30,29 @@ describe("the nightly refresh", () => {
 		films.pages = { movie: [page([show("3", "Hot")])] };
 		await expect(runJob(deps, "refresh-catalogue", refreshCatalogue)).rejects.toThrow("1 steps");
 		expect(await listCards(deps.db, { services: ["netflix"], now: NOW, hot: true, limit: 9 })).toHaveLength(1);
-		expect(await lastGoodRun(deps.db, "refresh-catalogue")).toBeNull();
+		expect(await run(deps)).toMatchObject({ ok: 0 });
+	});
+
+	it("loses no change on a busy day: the next night carries on from where it stopped", async () => {
+		const { deps, films, fake } = createTestDeps();
+		films.pages = { new: Array.from({ length: 12 }, (_, i) => page([], [], `n${i + 1}`)) };
+		await refreshCatalogue(deps);
+		const asked = () => films.asked.filter((a) => a.kind === "new");
+		const first = asked().length;
+		expect(asked()[0]).toMatchObject({ from: "2026-12-25T19:00:00.000Z", cursor: null });
+		fake.now = new Date(NOW.getTime() + 86_400_000);
+		films.pages = {};
+		await refreshCatalogue(deps);
+		expect(asked()[first]).toMatchObject({ from: "2026-12-25T19:00:00.000Z", cursor: `n${first}` });
+		await refreshCatalogue(deps);
+		// All caught up: from then on it asks from the last run, an hour over.
+		expect(asked()[first + 1]).toMatchObject({ from: "2026-12-26T23:00:00.000Z", cursor: null });
+	});
+
+	it("looks for what has gone first, as showing it is worse than missing something new", async () => {
+		const { deps, films } = createTestDeps();
+		await refreshCatalogue(deps);
+		expect(films.calls[0]).toBe("removed");
 	});
 
 	it("stays inside a month's requests", async () => {
@@ -55,7 +79,7 @@ describe("filling in the catalogue", () => {
 	it("carries on from where each list stopped, and does nothing once they've all ended", async () => {
 		const { deps, films, fake } = createTestDeps();
 		fake.now = LAST_NIGHT;
-		films.remaining = 21;
+		films.remaining = 6;
 		films.pages = { [`${OLD_SHOWS} start`]: [page([show("7", "Old Show")], [], "s2")], [`${OLD_SHOWS} s2`]: [page([show("8", "Older Show")])] };
 		await fillCatalogue(deps);
 		expect(films.calls).toEqual([`${OLD_SHOWS} start`]);
@@ -69,22 +93,22 @@ describe("filling in the catalogue", () => {
 	it("leaves every refresh still to come this month its requests", () => {
 		expect(spare(null, LAST_NIGHT)).toBe(0);
 		expect(spare(34, new Date("2026-12-27T16:30:00Z"))).toBe(0);
-		expect(spare(50, LAST_NIGHT)).toBe(30);
+		expect(spare(50, LAST_NIGHT)).toBe(45);
 		let left = 1000;
 		for (let day = 1; day <= 31; day++) {
 			left -= REFRESH_REQUESTS;
-			expect(left).toBeGreaterThanOrEqual(20);
+			expect(left).toBeGreaterThanOrEqual(5);
 			const used = spare(left, new Date(Date.UTC(2027, 0, day, 16, 30)));
 			expect(used).toBeLessThanOrEqual(MOST_A_NIGHT);
 			left -= used;
 		}
-		expect(left).toBe(20);
+		expect(left).toBe(5);
 	});
 
 	it("keeps going with the other lists when one fails, and asks for the same page again next time", async () => {
 		const { deps, films, fake } = createTestDeps();
 		fake.now = LAST_NIGHT;
-		films.remaining = 30;
+		films.remaining = 15;
 		films.down.add(`${OLD_SHOWS} start`);
 		films.pages = { [`${OLD_FILMS} 1250:31249`]: [page([show("9", "Old Film")])] };
 		await expect(fillCatalogue(deps)).rejects.toThrow("1 lists stopped early");
@@ -94,12 +118,22 @@ describe("filling in the catalogue", () => {
 		expect(films.calls.filter((c) => c === `${OLD_SHOWS} start`)).toHaveLength(2);
 	});
 
+	it("first catches up on changes the refresh couldn't get to", async () => {
+		const { deps, films, fake } = createTestDeps();
+		fake.now = LAST_NIGHT;
+		films.remaining = 7;
+		await deps.db.prepare("UPDATE change_progress SET since = '2027-01-30T00:00:00.000Z', cursor = 'half' WHERE kind = 'removed'").run();
+		await fillCatalogue(deps);
+		expect(films.asked).toEqual([{ kind: "removed", from: "2027-01-30T00:00:00.000Z", cursor: "half" }]);
+		expect(films.calls).toHaveLength(2);
+	});
+
 	it("never makes a title less popular than another list had it", async () => {
 		const { deps, films, fake } = createTestDeps();
 		await keep(deps, [show("1", "Loved")]);
 		await deps.db.prepare("UPDATE titles SET rank = 5").run();
 		fake.now = LAST_NIGHT;
-		films.remaining = 22;
+		films.remaining = 7;
 		films.pages = { [`${OLD_SHOWS} start`]: [page([])], [`${OLD_FILMS} 1250:31249`]: [page([show("1", "Loved")])] };
 		await fillCatalogue(deps);
 		expect(await deps.db.prepare("SELECT rank FROM titles").first("rank")).toBe(5);

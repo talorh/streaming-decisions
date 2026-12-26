@@ -15,10 +15,16 @@ async function send(path, init, { timeoutMs, tries }) {
 	}
 }
 
-/** POST JSON; the answer's data. The check at the door running out sends the page back through it. */
+/** The pass has run out: the page goes back through the check at the door. */
+function checkAgain() {
+	location.reload();
+	throw new SiteError(401, "Checking you're still a person.");
+}
+
+/** POST JSON; the answer's data. */
 export async function api(path, json) {
-	const res = await send(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(json) }, { timeoutMs: 45000, tries: 1 });
-	if (res.status === 401) { location.reload(); throw new SiteError(401, "Checking you're still a person."); }
+	const res = await send(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(json) }, { timeoutMs: 80000, tries: 1 });
+	if (res.status === 401) checkAgain();
 	const body = await res.json().catch(() => null);
 	if (!body?.ok) throw new SiteError(res.status, body?.error?.message ?? "Something went wrong. Try again.");
 	return body.data;
@@ -27,6 +33,7 @@ export async function api(path, json) {
 /** One of the site's own pages, as a document to take a piece from. */
 export async function page(path) {
 	const res = await send(path, {}, { timeoutMs: 15000, tries: 2 });
+	if (res.status === 401) checkAgain();
 	if (!res.ok) throw new SiteError(res.status, "That didn't load. Try again.");
 	return new DOMParser().parseFromString(await res.text(), "text/html");
 }
@@ -34,5 +41,6 @@ export async function page(path) {
 /** POST a form, whose answer is a redirect when it worked. */
 export async function sendForm(form) {
 	const res = await send(form.getAttribute("action"), { method: "POST", body: new URLSearchParams(new FormData(form)) }, { timeoutMs: 15000, tries: 2 });
+	if (res.status === 401) checkAgain();
 	if (res.type !== "opaqueredirect") throw new SiteError(res.status, "That didn't save. Try again.");
 }

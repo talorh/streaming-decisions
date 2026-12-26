@@ -9,7 +9,7 @@ export const A_PAGE = 48;
 /** An address someone has edited or an old link: anything it doesn't know is read as not there, as it only filters. */
 const query = z.object({
 	kind: z.enum(["movie", "series"]).catch("movie"), genre: z.enum(Object.keys(GENRES) as [string, ...string[]]).nullable().catch(null),
-	sort: z.enum(["popular", "rated", "newest"]).catch("popular"), page: z.coerce.number().int().min(1).max(100).catch(1),
+	sort: z.enum(["popular", "rated", "newest"]).catch("popular"), page: z.coerce.number().int().min(1).max(1000).catch(1),
 });
 export type Browsing = z.infer<typeof query>;
 

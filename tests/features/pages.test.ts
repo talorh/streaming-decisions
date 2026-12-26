@@ -14,6 +14,25 @@ describe("pages", () => {
 		expect(chosenServices("")).toEqual([]);
 	});
 
+	it("tells a page's script when the pass has run out, and sends a browser to the check", async () => {
+		const c = await client(createTestDeps().deps, { pass: false });
+		const post = (mode: string) => c.send("/services", { method: "POST", body: "on=stan", headers: { "Sec-Fetch-Mode": mode } });
+		expect((await post("cors")).status).toBe(401);
+		expect((await post("navigate")).headers.get("Location")).toBe("/check?next=%2F");
+	});
+
+	it("Browse goes on past a hundred pages", async () => {
+		const { deps } = createTestDeps();
+		await keep(deps, [show("7", "First Page")]);
+		expect(await (await client(deps)).text("/browse?page=101")).not.toContain("First Page");
+	});
+
+	it("a title's page looks for its trailer on YouTube", async () => {
+		const { deps } = createTestDeps();
+		await keep(deps, [show("7", "Fast & Loud", { releaseYear: 1999 })]);
+		expect(await (await client(deps)).text("/title/7")).toContain('href="https://www.youtube.com/results?search_query=Fast+%26+Loud+1999+official+trailer"');
+	});
+
 	it("Home says what to do with every service off", async () => {
 		const { deps } = createTestDeps();
 		expect(await (await client(deps, { services: "" })).text("/")).toContain("Choose your services");

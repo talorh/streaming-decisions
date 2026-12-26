@@ -8,7 +8,7 @@ import type { OrElse } from "./or-else.ts";
 import type { Searches } from "./searches.ts";
 
 /** Each round of searching is another wait for the family. */
-const ROUNDS = 2, LOOKS = 4, A_LOOK = 10, WORDS = 1200;
+const ROUNDS = 2, SEARCH_UNTIL_MS = 20_000, LOOKS = 4, A_LOOK = 10, WORDS = 1200;
 
 export async function look(search: Searches, l: Look): Promise<{ what: string; found: Card[] }> {
 	if (l.title) {
@@ -21,13 +21,14 @@ export async function look(search: Searches, l: Look): Promise<{ what: string; f
 	return { what: "nothing it could look for", found: [] };
 }
 
-/** The picks, by their number in `titles`: the list as it ended up. */
-export async function pickTitles(deps: AppDeps, search: Searches, asked: string, start: Card[], orElse: OrElse): Promise<{ picks: Picked[]; more: PickedGroup[]; titles: Card[] }> {
+/** `began`: when the family asked; a slow start leaves no time to search more. The picks, by their number in `titles`: the list as it ended up. */
+export async function pickTitles(deps: AppDeps, search: Searches, asked: string, start: Card[], began: number, orElse: OrElse): Promise<{ picks: Picked[]; more: PickedGroup[]; titles: Card[] }> {
 	let titles = start;
 	const searched: string[] = [];
 	for (let round = 0; ; round++) {
-		const last = round === ROUNDS;
+		const last = round === ROUNDS || deps.now().getTime() - began > SEARCH_UNTIL_MS;
 		const said = pickSchema.parse(await deps.ai.json(PICK, [asked, searched.length ? `\nYour searches:\n${searched.join("\n")}` : "", last ? "\nNo more searching: pick now." : "", `\nThe list:\n${shortlist(titles) || "(empty)"}`].join("\n"), WORDS));
+		if (last && said.look.length) throw new Error("The AI kept searching and never picked");
 		if (last || !said.look.length) return { picks: said.picks, more: said.more, titles };
 		const done = await Promise.all(said.look.slice(0, LOOKS).map((l) => orElse("search", look(search, l), { what: "a search that failed", found: [] })));
 		titles = once([...titles, ...done.flatMap((d) => d.found)]);

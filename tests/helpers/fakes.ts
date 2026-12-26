@@ -47,7 +47,11 @@ export class FakeFilms {
 		if (this.down.has(id)) throw new Error(`Film API ${id} didn't answer`);
 		return this.pages[id]?.shift() ?? NONE;
 	}
-	async changes(kind: string) { return this.next(kind); }
+	asked: Array<{ kind: string; from: string | undefined; cursor: string | null }> = [];
+	async changes(kind: string, o: { from?: Date; cursor?: string | null }) {
+		this.asked.push({ kind, from: o.from?.toISOString(), cursor: o.cursor ?? null });
+		return this.next(kind);
+	}
 	remaining: number | null = null;
 	async list(q: ListQuery, cursor: string | null = null) { return this.next(q.by === "popularity_1week" ? q.kind : `${q.by} ${q.kind} ${cursor ?? "start"}`); }
 	left() { return this.remaining; }

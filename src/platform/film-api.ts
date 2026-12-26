@@ -7,7 +7,7 @@ const CLIENT = "streaming-catalogue/1.0";
 const BASE = "https://api.movieofthenight.com/v4";
 const TIMEOUT_MS = 30_000;
 /** Left unspent each month. */
-export const KEEP_BACK = 20;
+export const KEEP_BACK = 5;
 /** Titles in a page of a list. */
 export const A_PAGE = 20;
 export type ChangeKind = "new" | "removed" | "expiring";
@@ -18,7 +18,7 @@ export interface ListQuery { kind: "movie" | "series"; by: "popularity_1week" | 
 export class FilmQuotaSpent extends Error { override name = "FilmQuotaSpent"; }
 
 export interface FilmPort {
-	/** A page (25) of what changed since `from`: the newest first, or what leaves soonest. */
+	/** A page (25) of what changed since `from`: the oldest first, or what leaves soonest. */
 	changes(kind: ChangeKind, o: { from?: Date; cursor?: string | null }): Promise<FilmPage>;
 	/** A page (20) of titles, the most popular first. */
 	list(query: ListQuery, cursor?: string | null): Promise<FilmPage>;
@@ -47,7 +47,7 @@ export function createFilmApi(o: { key: string; fetch?: typeof fetch }): FilmPor
 	};
 	return {
 		changes: (kind, { from, cursor }) => get(`${kind} changes`, "/changes", {
-			change_type: kind, item_type: "show", order_direction: kind === "expiring" ? "asc" : "desc",
+			change_type: kind, item_type: "show", order_direction: "asc",
 			...(from ? { from: String(Math.floor(from.getTime() / 1000)) } : {}), ...(cursor ? { cursor } : {}),
 		}),
 		list: ({ kind, by, minYear, maxYear }, cursor) => get(`${by} ${kind}`, "/shows/search/filters", {

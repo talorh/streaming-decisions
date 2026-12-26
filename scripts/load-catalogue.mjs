@@ -2,7 +2,7 @@
 // popular ones. Safe to run again. Several batches go at once, each its own statements.
 //   node --no-warnings scripts/load-catalogue.mjs <d1-id>[,<d1-id>] [--count] [--first] [--extra]
 //   --count: says what's there and stops. --first: one batch only, to see that it works.
-//   --extra: only the all-time lists and .data/extra.ndjson (titles looked up one at a time).
+//   --extra: only the all-time lists, basketball and .data/extra.ndjson (titles looked up one at a time).
 import { execFile } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,7 +18,7 @@ const CF = "cf@1.0.0-rc.1";
 const A_BATCH = 150, AT_ONCE = 6;
 const run = promisify(execFile), env = { ...process.env, CLOUDFLARE_ACCOUNT_ID: "aedc13c6c38a9b3b87360001281eadd0" };
 /** Each list's place in popularity: how far apart its titles are spread, so the lists fold into one order. */
-const SPREAD = { "movie-2020s": 2, "series-2020s": 2, "movie-2005s": 3, "series-older": 3, "movie-older": 5, "free-movie": 14, "free-series": 10, "extra": 40, "alltime-movie": 3, "alltime-series": 3 };
+const SPREAD = { "movie-2020s": 2, "series-2020s": 2, "movie-2005s": 3, "series-older": 3, "movie-older": 5, "free-movie": 14, "free-series": 10, "extra": 40, "alltime-movie": 3, "alltime-series": 3, "basketball": 40 };
 const pages = (id) => readFileSync(`.data/${id}.ndjson`, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
 const showsIn = (id) => pages(id).flatMap((p) => (Array.isArray(p.shows) ? p.shows : Object.values(p.shows ?? {})));
 
@@ -33,7 +33,7 @@ const add = (show, rank) => {
 	return t.id;
 };
 const extra = process.argv.includes("--extra");
-for (const [id, spread] of Object.entries(SPREAD).filter(([id]) => !extra || ["extra", "alltime-movie", "alltime-series"].includes(id))) if (existsSync(`.data/${id}.ndjson`)) showsIn(id).forEach((s, i) => add(s, i * spread + (id === "extra" ? 600 : 1)));
+for (const [id, spread] of Object.entries(SPREAD).filter(([id]) => !extra || ["extra", "alltime-movie", "alltime-series", "basketball"].includes(id))) if (existsSync(`.data/${id}.ndjson`)) showsIn(id).forEach((s, i) => add(s, i * spread + (["extra", "basketball"].includes(id) ? 600 : 1)));
 const hot = extra ? [] : mix(["hot-movie", "hot-series"].map((id) => showsIn(id).map((s) => add(s, null)).filter(Boolean).slice(0, 60)));
 if (!extra) for (const id of ["new", "expiring"]) for (const s of showsIn(id)) add(s, null);
 const arrivals = toArrivals(pages("new").flatMap((p) => p.changes));

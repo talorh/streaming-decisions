@@ -15,12 +15,14 @@ export interface Candidates { titles: Card[]; meant: Card | null; series: Card[]
 export async function candidates(search: Searches, question: string, f: Filters, skills: SkillId[], orElse: OrElse): Promise<Candidates> {
 	const meant = f.means ? ((await search.called(f.means.name, f.means.year))[0] ?? null) : null;
 	const [series, similar, theirs] = await Promise.all([meant ? search.series(meant, IN_SERIES) : [], search.anyOf(f.similar, BY_NAME), f.person ? search.person(f.person, BY_PERSON) : []]);
-	const anchor = meant ?? (f.like ? ((await search.called(f.like.name, f.like.year))[0] ?? null) : null);
+	const liked = f.like ? ((await search.called(f.like.name, f.like.year))[0] ?? null) : null, anchor = meant ?? liked;
 	const looks = skills.flatMap((id) => SKILLS[id].start(f, anchor));
 	const bySkill = (await Promise.all(looks.map((l) => orElse("skill", look(search, l).then((x) => x.found), [])))).flat();
 	const sequels = !meant && anchor ? await search.series(anchor, IN_SERIES) : [];
 	const first = [...(meant ? [meant] : []), ...series, ...sequels];
-	if (theirs.length) return { meant, series, titles: once([...first, ...theirs]) };
+	/** Each once, without the one they want others like. */
+	const listed = (titles: Card[]) => once(titles).filter((t) => t.id === meant?.id || t.id !== liked?.id);
+	if (theirs.length) return { meant, series, titles: listed([...first, ...theirs]) };
 	const [near, popular] = await Promise.all([orElse("meaning", search.about(f.meaning ? `${question}. ${f.meaning}` : question, BY_MEANING), []), search.popular(f.genres, BY_FILTER)]);
-	return { meant, series, titles: once([...first, ...bySkill, ...similar, ...near, ...popular]) };
+	return { meant, series, titles: listed([...first, ...bySkill, ...similar, ...near, ...popular]) };
 }

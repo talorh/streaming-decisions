@@ -6,6 +6,7 @@ import { clip } from "../../shared/words.ts";
 import type { Card } from "../catalogue/catalogue-repository.ts";
 import type { Filters, Picked, PickedGroup } from "./ask-prompts.ts";
 import { candidates } from "./candidates.ts";
+import { childrenWatching } from "./children.ts";
 import { pickTitles } from "./pick-titles.ts";
 import { orElse } from "./or-else.ts";
 import { readQuestion } from "./read-question.ts";
@@ -22,51 +23,55 @@ export interface Suggestions { picks: Pick[]; more: Group[]; byAi: boolean; miss
 
 /** A day's suggestions: one visitor's, and the whole site's (what the AI can cost has a ceiling whoever is asking). */
 export const A_VISITOR_A_DAY = 60, SITE_A_DAY = 300;
-const MOST_PICKS = 5, FALLBACK_PICKS = 6, MOST_SEQUELS = 2, SEQUEL_FIT = 75, WORST_FIT = 50, MOST_GROUPS = 3, IN_A_GROUP = 4;
+const MOST_PICKS = 5, FALLBACK_PICKS = 6, MOST_SEQUELS = 2, MEANT_FIT = 90, SEQUEL_FIT = 75, WORST_FIT = 50, MOST_GROUPS = 3, IN_A_GROUP = 4;
 const OPEN: Filters = { kind: null, genres: [], avoid: [], max_minutes: null, min_year: null, max_year: null, kids: false, person: null, means: null, similar: [], like: null, skills: [], meaning: "" };
 
-/** Children are mentioned: their list doesn't depend on the AI having read the question. */
-const CHILDREN = /\b(kids?|child(ren)?|toddlers?|pre-?schoolers?|little ones?|years? olds?|years?-olds?)\b/i;
-
 async function countToday(deps: AppDeps, passId: string): Promise<void> {
-	const [mine = 0, site = 0] = await countUse(deps.db, [passId, SITE], deps.now());
+	// One after the other: a visitor past their own limit doesn't use up the site's.
+	const mine = await countUse(deps.db, passId, deps.now());
+	const site = mine > A_VISITOR_A_DAY ? null : await countUse(deps.db, SITE, deps.now());
 	if (site === 1) await clearOldUse(deps.db, deps.now());
-	if (mine > A_VISITOR_A_DAY || site > SITE_A_DAY) throw tooMany("That's all the suggestions for today. Browse and search still work.");
+	if (site === null || site > SITE_A_DAY) throw tooMany("That's all the suggestions for today. Browse and search still work.");
 }
 
 export async function suggest(deps: AppDeps, question: string, services: string[], passId: string): Promise<Suggestions> {
+	const began = deps.now().getTime();
 	await countToday(deps, passId);
 	const read = await orElse("read", readQuestion(deps, question), { filters: OPEN, sure: false });
-	const filters = { ...read.filters, kids: read.filters.kids || CHILDREN.test(question) };
+	// When both readings know the title, any children are the ones in its story, unless the AI says they're watching.
+	const filters = { ...read.filters, kids: read.filters.kids || (!read.sure && childrenWatching(question)) };
 	const skills = skillsFor(filters);
 	const search = searchesFor(deps, filters, services);
 	const { titles: start, meant, series } = await candidates(search, question, filters, skills, orElse);
-	const missing = read.sure && !meant ? (filters.means?.name ?? null) : null;
+	const missing = read.sure && !meant && !filters.kids ? (filters.means?.name ?? null) : null;
 	const asked = [`What they said: ${question}`, `Children watching: ${filters.kids ? "yes" : "not mentioned"}`,
 		...skills.map((id) => `Advice for this kind of question: ${SKILLS[id].how}`),
 		meant ? `They may mean number 1, ${meant.name}. If its story fits what they said, it scores highest. If another on the list fits every detail better, score that higher.` : ""].filter(Boolean).join("\n");
-	const said = await orElse("pick", pickTitles(deps, search, asked, start, orElse), null);
+	const said = await orElse("pick", pickTitles(deps, search, asked, start, began, orElse), null);
 	const picks = said ? withMeant(chosen(said.picks, said.titles), read.sure ? meant : null, series) : [];
 	if (said) return { picks, more: grouped(said.more, said.titles, picks), byAi: true, missing };
 	return { picks: start.slice(0, FALLBACK_PICKS).map((title) => ({ title, why: clip(title.overview, 130), fit: null })), more: [], byAi: false, missing };
 }
 
-/** A title both readings named is always the first pick, with its sequels straight after it. */
+/** A title both readings named is always the first pick, and its sequels are always among the rest. */
 function withMeant(picks: Pick[], meant: Card | null, series: Card[]): Pick[] {
 	if (!meant) return picks;
 	const had = (t: Card) => picks.find((p) => p.title.id === t.id);
-	const first = had(meant) ?? { title: meant, why: "This sounds like the one you mean.", fit: 95 };
+	const said = had(meant) ?? { title: meant, why: "This sounds like the one you mean.", fit: MEANT_FIT };
+	const first = { ...said, fit: Math.max(said.fit ?? 0, MEANT_FIT) };
 	const sequels = series.slice(0, MOST_SEQUELS).map((t) => had(t) ?? { title: t, why: clip(t.overview, 130), fit: SEQUEL_FIT });
-	const front = [first, ...sequels.sort((a, b) => (b.fit ?? 0) - (a.fit ?? 0))];
-	return [...front, ...picks.filter((p) => !front.some((f) => f.title.id === p.title.id))].slice(0, MOST_PICKS);
+	const others = picks.filter((p) => p.title.id !== meant.id && !sequels.some((s) => s.title.id === p.title.id)).slice(0, MOST_PICKS - 1 - sequels.length);
+	return [first, ...[...sequels, ...others].sort((a, b) => (b.fit ?? 0) - (a.fit ?? 0))];
 }
+
+const noDashes = (text: string) => text.replace(/\s*[—–]\s*/g, ", ");
 
 /** The best match first. Only numbers on the list count, each once, and only ones that match at least half of what was said. */
 function chosen(said: Picked[], titles: Card[]): Pick[] {
 	const picks = new Map<string, Pick>();
 	for (const { n, why, fit } of [...said].sort((a, b) => b.fit - a.fit)) {
 		const title = titles[n - 1];
-		if (title && fit >= WORST_FIT && !picks.has(title.id) && picks.size < MOST_PICKS) picks.set(title.id, { title, why: clip(why.replace(/\s*[—–]\s*/g, ", "), 220), fit });
+		if (title && fit >= WORST_FIT && !picks.has(title.id) && picks.size < MOST_PICKS) picks.set(title.id, { title, why: clip(noDashes(why), 220), fit });
 	}
 	return [...picks.values()];
 }
@@ -79,7 +84,7 @@ function grouped(said: PickedGroup[], titles: Card[], picks: Pick[]): Group[] {
 		const fresh = g.titles.flatMap((n) => titles[n - 1] ?? []).filter((t, i, all) => !shown.has(t.id) && all.indexOf(t) === i).slice(0, IN_A_GROUP);
 		if (fresh.length < 2 || groups.length === MOST_GROUPS) continue;
 		for (const t of fresh) shown.add(t.id);
-		groups.push({ heading: clip(g.heading, 60), titles: fresh });
+		groups.push({ heading: clip(noDashes(g.heading), 60), titles: fresh });
 	}
 	return groups;
 }

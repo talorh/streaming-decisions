@@ -1,9 +1,10 @@
-// After the nightly refresh: more of the titles the first load didn't reach, most popular first, with whatever requests
-// the month can spare. Each list carries on where it stopped the night before, until it ends.
+// After the nightly refresh, with whatever requests the month can spare: the rest of the changes when it couldn't read
+// them all, then more of the titles the first load didn't reach, most popular first. Each list carries on where it stopped the night before, until it ends.
 import type { AppDeps } from "../app/deps.ts";
 import { saveTitles } from "../features/catalogue/catalogue-repository.ts";
 import { toTitle } from "../features/catalogue/from-api.ts";
 import { A_PAGE, KEEP_BACK, type ListQuery } from "../platform/film-api.ts";
+import { isBehind, readChanges } from "./read-changes.ts";
 import { REFRESH_REQUESTS } from "./refresh-catalogue.ts";
 
 /** One night's most, so a run stays short. */
@@ -32,6 +33,9 @@ export async function fillCatalogue(deps: AppDeps): Promise<Record<string, unkno
 	const failed = new Map<string, Error>();
 	const most = spare(deps.films.left(), deps.now());
 	let requests = 0, titles = 0;
+	for (const kind of ["removed", "new"] as const) {
+		if (requests < most && (await isBehind(deps.db, kind))) requests += (await readChanges(deps, kind, most - requests)).requests;
+	}
 	for (; requests < most; requests++) {
 		const group = GROUPS.find((g) => g.some((l) => !at(l).done && !failed.has(l.id)));
 		const list = group?.filter((l) => !at(l).done && !failed.has(l.id)).sort((a, b) => at(a).pages - at(b).pages)[0];

@@ -3,6 +3,12 @@
 What changed on the site, newest first.
 
 ## 26 Dec 2026
+- [Feature] **Titles:** A button finds the trailer on YouTube
+- [Enhancement] **Catalogue:** Added the films and series about basketball
+- [Fix] **Catalogue:** The nightly update no longer misses changes on busy days, and catches up after a gap
+- [Fix] **Find:** Teenagers, grandparents and kids already in bed no longer limit the list to children's films
+- [Fix] **Find:** Better matches are never listed below weaker ones, and the title you want more like is left out
+- [Fix] **Services:** No longer says it saved when it didn't
 - [Fix] **Find:** Long titles and descriptions no longer show an error
 - [Feature] **Catalogue:** Fills in the titles still missing by itself, a few more each night
 - [Enhancement] **Catalogue:** Added 272 well-known older films the first download missed

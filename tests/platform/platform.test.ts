@@ -7,7 +7,7 @@ const answering = (body: unknown, o: { status?: number; headers?: Record<string,
 
 describe("the film API", () => {
 	it("asks for Australia with the key, and stops before the month's requests run out", async () => {
-		const fetch = answering({ shows: { a: { id: "1" } }, changes: [], hasMore: true, nextCursor: "c" }, { headers: { "x-quota-granted": "1000", "x-quota-used": "985" } });
+		const fetch = answering({ shows: { a: { id: "1" } }, changes: [], hasMore: true, nextCursor: "c" }, { headers: { "x-quota-granted": "1000", "x-quota-used": "995" } });
 		const films = createFilmApi({ key: "k", fetch });
 		expect(await films.changes("new", {})).toEqual({ shows: [{ id: "1" }], changes: [], next: "c" });
 		expect(String(fetch.mock.calls[0]?.[0])).toContain("country=au");

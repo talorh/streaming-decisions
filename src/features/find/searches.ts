@@ -10,6 +10,9 @@ import type { Filters } from "./ask-prompts.ts";
 /** Children are only ever offered what's listed as one of these, and none of the others. */
 const FOR_KIDS = ["family", "animation"], NOT_FOR_KIDS = ["horror", "war", "crime"];
 
+/** Years the AI can be out by. */
+const SAME_ERA = 5;
+
 export type Searches = ReturnType<typeof searchesFor>;
 
 export function searchesFor(deps: AppDeps, f: Filters, services: string[]) {
@@ -29,10 +32,10 @@ export function searchesFor(deps: AppDeps, f: Filters, services: string[]) {
 	const series = async (t: Card, most: number) => inOrder(await seriesOf(deps.db, t.id, searchable(t.name)), allowed, most);
 
 	return {
-		/** Titles called exactly this, the nearest to the year first when two share a name. */
+		/** Titles called exactly this, the nearest to the year first. One from another era only shares the name. */
 		async called(name: string, year: number | null = null): Promise<Card[]> {
 			const off = (y: number | null) => (y && year ? Math.abs(y - year) : 0);
-			const found = (await titlesCalled(deps.db, [searchable(name)])).sort((a, b) => off(a.year) - off(b.year));
+			const found = (await titlesCalled(deps.db, [searchable(name)])).filter((t) => off(t.year) <= SAME_ERA).sort((a, b) => off(a.year) - off(b.year));
 			return inOrder(found.map((t) => t.id), allowed, 3);
 		},
 		async anyOf(names: string[], most: number): Promise<Card[]> {
