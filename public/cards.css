@@ -41,6 +41,7 @@
 .about .side{display:none}
 .about h2{margin:24px 0 8px;font-size:18px}
 .about section h2{margin-top:16px}
+.go + .soft{margin-top:8px}
 .tale{max-width:66ch}
 .go{--c:#888;display:flex;align-items:center;justify-content:space-between;min-height:56px;margin-top:8px;padding:8px 16px;border-radius:6px;background:var(--up2);border-left:6px solid var(--c);font-weight:700;text-decoration:none}
 .go small{display:block;color:var(--hot);font-size:14px;font-weight:600}

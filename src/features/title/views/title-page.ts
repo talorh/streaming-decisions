@@ -20,7 +20,7 @@ export function titlePage(t: Title, services: string[], like: Card[], now: Date)
 <section class="hero${picture ? "" : " bare"}">${picture ? html`<picture>${t.wide ? html`<source media="(min-width: 700px)" srcset="${t.wide}">` : ""}<img src="${t.tall ?? t.wide}" alt=""></picture>` : ""}
 <div class="says"><h1>${t.name}</h1><p class="soft">${facts(t)}</p><p class="soft">${t.genres.map(genreName).join(", ")}</p></div></section>
 <div class="about"><div class="side" aria-hidden="true">${poster(t)}</div><div>
-<section id="watch"><h2>${mine.length ? "On your services" : "Not on your services"}</h2>${mine.map((o) => watch(o, now, true))}
+<section id="watch"><h2>${mine.length ? "Included with your services" : "Not included with your services"}</h2>${mine.map((o) => watch(o, now, true))}${mine.length ? html`<p class="soft small">Nothing extra to rent, buy or add on.</p>` : ""}
 ${others.length ? html`<details${mine.length ? "" : html` open`}><summary>${mine.length ? "Also on" : "It's on"} ${others.length === 1 ? "another service" : `${others.length} other services`}</summary>${others.map((o) => watch(o, now, false))}</details>` : ""}
 ${t.offers.length ? "" : html`<p>It isn't included with any service we list at the moment.</p>`}</section>
 ${t.overview ? html`<h2>What it's about</h2><p class="tale">${t.overview}</p>` : ""}${people("Cast", t.cast)}${people(t.kind === "movie" ? "Directed by" : "Made by", t.directors)}</div></div>

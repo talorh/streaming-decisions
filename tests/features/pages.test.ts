@@ -34,7 +34,7 @@ describe("pages", () => {
 		const { deps } = createTestDeps();
 		await keep(deps, [show("7", "The Dish", { genres: genres("drama"), streamingOptions: { au: [option("stan"), option("mubi")] } })]);
 		const page = await (await client(deps, { services: "stan" })).text("/title/7");
-		expect(page).toMatch(/On your services[\s\S]*Watch on Stan[\s\S]*Also on another service[\s\S]*MUBI/);
+		expect(page).toMatch(/Included with your services[\s\S]*Watch on Stan[\s\S]*Also on another service[\s\S]*MUBI/);
 		expect(page).toContain('rel="noopener noreferrer"');
 		expect((await (await client(deps)).get("/title/404")).status).toBe(404);
 	});
