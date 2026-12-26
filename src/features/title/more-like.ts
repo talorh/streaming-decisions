@@ -1,7 +1,6 @@
 // What the catalogue itself says is like a title: its series, then titles whose story is close, that share its genres and people. Each
 // is scored, as any one of those alone gives odd company (the same star in a war film, or every popular comedy).
 import type { AppDeps } from "../../app/deps.ts";
-import { searchable } from "../../shared/words.ts";
 import { type Card, listCards } from "../catalogue/catalogue-repository.ts";
 import { seriesOf, sharingPeople } from "../catalogue/search-repository.ts";
 import type { Title } from "../catalogue/title-repository.ts";
@@ -20,9 +19,12 @@ export function overlap(a: string[], b: string[]): number {
 	return both / Math.max(1, a.length + b.length - both);
 }
 
+/** How well something else someone's in goes with this one. */
+export const likeness = (t: { kind: string; genres: string[] }, c: Card): number => 1.5 * overlap(t.genres, c.genres) + (c.rating ?? 40) / 100 + (c.kind === t.kind ? 0.3 : 0);
+
 export async function moreLike(deps: AppDeps, t: Title, services: string[], most = MOST): Promise<Card[]> {
 	const wanted = { services, now: deps.now(), limit: 200 };
-	const [near, people, series] = await Promise.all([orElse("more like this", deps.index.like(t.id), []), sharingPeople(deps.db, t.id), seriesOf(deps.db, t.id, searchable(t.name))]);
+	const [near, people, series] = await Promise.all([orElse("more like this", deps.index.like(t.id), []), sharingPeople(deps.db, t.id), seriesOf(deps.db, t.id, t.name)]);
 	const [close, popular] = await Promise.all([
 		listCards(deps.db, { ...wanted, ids: [...new Set([...near, ...people.keys(), ...series])] }),
 		// What's left when the index can't help, or knows few that are on their services.

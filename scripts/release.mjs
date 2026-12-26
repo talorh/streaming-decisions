@@ -23,7 +23,7 @@ if (git("status", "--porcelain")) stop("commit first");
 const commit = git("rev-parse", "HEAD");
 let staged = "";
 try { staged = git("rev-parse", "refs/decisions/staging"); } catch { staged = ""; }
-const onlyDocs = staged && git("diff", "--name-only", staged, commit).split("\n").filter(Boolean).every((f) => /^(docs\/|tests\/|todo\.md|README\.md|CHANGELOG\.md)/.test(f));
+const onlyDocs = staged && git("diff", "--name-only", staged, commit).split("\n").filter(Boolean).every((f) => /^(docs\/|tests\/|todo\.md|README\.md|AGENTS\.md|CLAUDE\.md|CHANGELOG\.md)/.test(f));
 if (staged !== commit && !onlyDocs) stop("staging hasn't run this commit: npm run staging, test it, then release");
 step("the checks", "npm", ["run", "check"]);
 step("the browser suite", "npm", ["run", "e2e"]);

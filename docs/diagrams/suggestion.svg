@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" role="img" aria-labelledby="t d"><title id="t">From a few words to something to watch</title><desc id="d">The question goes to two parts of the AI at once: three readings of what&#x27;s meant, of which the first two count, and a list of 45 titles worth watching. Code finds what is really on the family&#x27;s services. The AI picks and scores the matches, code adds the rest of a series, and the AI arranges other ideas in rows.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b3b3b3"/></marker></defs>
+<style>text{font-family:Figtree,"Helvetica Neue","Segoe UI",Roboto,Ubuntu,sans-serif}.z{font-size:16px;font-weight:700;fill:#ff6067}.n{font-size:17px;font-weight:700;fill:#fff}.s{font-size:14px;fill:#b3b3b3}.w{font-size:14px;fill:#fff}.l{font-size:14px;fill:#fff}</style>
+<rect width="1200" height="560" rx="16" fill="#141414"/>
+<rect x="40" y="215" width="190" height="120" rx="8" fill="#141414" stroke="#b3b3b3"/>
+<text x="135.0" y="272" class="n" text-anchor="middle">“Hockey failure</text>
+<text x="135.0" y="292" class="s" text-anchor="middle">turns pro golfer”</text>
+<rect x="270" y="40" width="270" height="480" rx="14" fill="#1c1c1c" stroke="#333"/><text x="290" y="70" class="z">1. Work out what&#x27;s meant</text>
+<rect x="295" y="100" width="220" height="170" rx="8" fill="#e50914" stroke="#e50914"/>
+<text x="405.0" y="162" class="n" text-anchor="middle">Read it three times</text>
+<text x="405.0" y="184" class="w" text-anchor="middle">the first two to finish count:</text>
+<text x="405.0" y="202" class="w" text-anchor="middle">the title, who&#x27;s watching,</text>
+<text x="405.0" y="222" class="w" text-anchor="middle">length, genres, mood</text>
+<rect x="295" y="310" width="220" height="170" rx="8" fill="#e50914" stroke="#e50914"/>
+<text x="405.0" y="372" class="n" text-anchor="middle">Name 45 titles</text>
+<text x="405.0" y="394" class="w" text-anchor="middle">what someone who asked</text>
+<text x="405.0" y="412" class="w" text-anchor="middle">for this would love,</text>
+<text x="405.0" y="432" class="w" text-anchor="middle">from what the AI knows</text>
+<polyline points="230,260 265,260" fill="none" stroke="#b3b3b3" stroke-width="2" marker-end="url(#a)"/>
+<rect x="580" y="40" width="260" height="480" rx="14" fill="#1c1c1c" stroke="#333"/><text x="600" y="70" class="z">2. Keep what&#x27;s real</text>
+<rect x="605" y="100" width="210" height="170" rx="8" fill="#2b2b2b" stroke="#4a4a4a"/>
+<text x="710.0" y="162" class="n" text-anchor="middle">Make the list</text>
+<text x="710.0" y="184" class="s" text-anchor="middle">the title, its sequels,</text>
+<text x="710.0" y="202" class="s" text-anchor="middle">close stories, a star&#x27;s</text>
+<text x="710.0" y="222" class="s" text-anchor="middle">work, popular ones</text>
+<rect x="605" y="310" width="210" height="170" rx="8" fill="#2b2b2b" stroke="#4a4a4a"/>
+<text x="710.0" y="372" class="n" text-anchor="middle">Look them up</text>
+<text x="710.0" y="394" class="s" text-anchor="middle">on their services, fine</text>
+<text x="710.0" y="412" class="s" text-anchor="middle">for who&#x27;s watching,</text>
+<text x="710.0" y="432" class="s" text-anchor="middle">within what they said</text>
+<polyline points="540,185 600,185" fill="none" stroke="#b3b3b3" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="540,395 600,395" fill="none" stroke="#b3b3b3" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="710,310 710,275" fill="none" stroke="#b3b3b3" stroke-width="2" marker-end="url(#a)"/>
+<rect x="880" y="40" width="280" height="480" rx="14" fill="#1c1c1c" stroke="#333"/><text x="900" y="70" class="z">3. Choose</text>
+<rect x="905" y="100" width="230" height="170" rx="8" fill="#e50914" stroke="#e50914"/>
+<text x="1020.0" y="162" class="n" text-anchor="middle">Best matches</text>
+<text x="1020.0" y="184" class="w" text-anchor="middle">up to 5, scored by how much</text>
+<text x="1020.0" y="202" class="w" text-anchor="middle">of it is true, with a reason</text>
+<text x="1020.0" y="222" class="w" text-anchor="middle">and the rest of the series</text>
+<rect x="905" y="310" width="230" height="170" rx="8" fill="#e50914" stroke="#e50914"/>
+<text x="1020.0" y="382" class="n" text-anchor="middle">You might also like</text>
+<text x="1020.0" y="403" class="w" text-anchor="middle">up to 3 rows, each</text>
+<text x="1020.0" y="422" class="w" text-anchor="middle">with one reason</text>
+<polyline points="840,185 900,185" fill="none" stroke="#b3b3b3" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="840,395 900,395" fill="none" stroke="#b3b3b3" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="1020,270 1020,305" fill="none" stroke="#b3b3b3" stroke-width="2" marker-end="url(#a)"/>
+</svg>

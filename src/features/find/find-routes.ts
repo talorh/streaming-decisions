@@ -16,7 +16,7 @@ export function registerFindRoutes(router: Router): void {
 	router.get("/find", async ({ deps, url, services }) => {
 		const q = (url.searchParams.get("q") ?? "").trim().slice(0, MAX_QUESTION);
 		const asked = url.searchParams.get("ask") === "1";
-		return htmlResponse(findPage(q, q.length < 2 || asked ? null : await directMatches(deps, q, services)));
+		return htmlResponse(findPage(q, q.length < 2 || asked ? null : await directMatches(deps, q, services), services));
 	});
 	router.post("/api/suggest", async ({ req, deps, passId, services }) => {
 		if (!(await deps.askLimit.allows(req.headers.get("CF-Connecting-IP") ?? passId))) throw tooMany("That's a lot of questions at once. Wait a minute, then ask again.");

@@ -23,17 +23,23 @@ export class FakeAi {
 	/** What the last check on those rows was shown, and takes out. */
 	checkAsked = "";
 	drop: number[] = [];
-	/** For Find's other ideas: the groups it names, and what it was told. */
-	ideas: unknown = null;
+	/** For Find's other ideas: what it names, the rows it arranges (a function is given the list's numbers by name), and what it was told. */
+	suited: string[] = [];
+	ideas: ((n: (...names: string[]) => number[]) => unknown) | null = null;
 	ideasAsked = "";
 	/** Which titles are fine for children, by number. */
 	judged: { fine: number[] } | null = null;
 	/** What the picks were made from: the question and its numbered list. */
 	get list() { return this.asked.findLast((a) => a.system.includes('"picks"'))?.question ?? ""; }
 	async json(system: string, question: string) {
+		if (system.includes("A family has said")) return { titles: this.suited.map((name) => ({ name, year: 2010 })) };
+		if (system.startsWith("You arrange")) {
+			this.ideasAsked = question;
+			if (!this.ideas) throw new Error("Workers AI gave no answer");
+			return this.ideas((...names) => names.map((name) => Number(question.match(new RegExp(`(\\d+)\\. ${name} \\(`))?.[1] ?? 999)));
+		}
 		const like = system.includes('"closest"') ? this.likes.shift() : system.includes('{"titles":') ? this.named : undefined;
 		if (system.includes('"closest"') || system.includes('{"titles":')) { this.likeAsked.push(question); if (!like) throw new Error("Workers AI gave no answer"); return typeof like === "function" ? (like as () => unknown)() : like; }
-		if (system.includes('"groups"')) { this.ideasAsked = question; if (!this.ideas) throw new Error("Workers AI gave no answer"); return this.ideas; }
 		if (system.includes('"drop"')) { this.checkAsked = question; return { drop: this.drop }; }
 		if (system.includes('"fine"')) { if (!this.judged) throw new Error("Workers AI gave no answer"); return this.judged; }
 		this.asked.push({ system, question });

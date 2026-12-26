@@ -86,6 +86,15 @@ describe("the rows on a title's page", () => {
 		expect(await page(deps)).not.toContain("Court Kids");
 	});
 
+	it("doesn't keep a choice with nothing real in it", async () => {
+		const { deps, ai } = createTestDeps();
+		await keep(deps, shows());
+		ai.likes = [{ closest: [98, 99], rows: [] }];
+		expect(await page(deps)).toContain("Court Kids");
+		ai.likes = [{ closest: [1], rows: [] }];
+		expect(await page(deps)).not.toContain("Court Kids");
+	});
+
 	it("never puts anything but children's titles beside a child's", async () => {
 		const { deps, ai } = createTestDeps();
 		await keep(deps, shows());

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SITE_A_DAY } from "../../src/features/find/ask-service.ts";
 import { childrenWatching } from "../../src/features/find/children.ts";
+import { readQuestion } from "../../src/features/find/read-question.ts";
+import { seriesOf } from "../../src/features/catalogue/search-repository.ts";
 import { client } from "../helpers/app.ts";
 import { createTestDeps, Rounds } from "../helpers/fakes.ts";
 import { genres, keep, option, show } from "../helpers/titles.ts";
@@ -11,8 +13,8 @@ const means = (name: string, year: number | null = null) => ({ ...READ, means: {
 
 describe("who's watching", () => {
 	it("knows young children from teenagers, grown ups and children who aren't there", () => {
-		for (const q of ["something for the kids", "a film my 7 year old will like", "ages 5 and 9 year olds", "toddler friendly", "our 4-year-old and Nan", "the little ones are up"]) expect([q, childrenWatching(q)]).toEqual([q, true]);
-		for (const q of ["my 15 year old loves horror", "Nan is an 80 year old", "something scary once the kids are in bed", "date night without the kids", "no kids tonight", "the children are asleep", "a 10 year old whisky heist"]) expect([q, childrenWatching(q)]).toEqual([q, q.includes("whisky")]);
+		for (const q of ["something for the kids", "a film my 7 year old will like", "ages 5 and 9 year olds", "toddler friendly", "our 4-year-old and Nan", "the little ones are up", "my 9yo and me", "5 y/o who loves trucks", "my son is 8 and loves dinosaurs", "daughter turning 6"]) expect([q, childrenWatching(q)]).toEqual([q, true]);
+		for (const q of ["my 15 year old loves horror", "Nan is an 80 year old", "something scary once the kids are in bed", "date night without the kids", "no kids tonight", "the children are asleep", "a 10 year old whisky heist", "my son is 17", "she's 40 and loves a romance", "the sequel is 2 hours"]) expect([q, childrenWatching(q)]).toEqual([q, q.includes("whisky")]);
 	});
 
 	it("a film about children isn't one for children, unless the AI says they're watching", async () => {
@@ -28,6 +30,30 @@ describe("who's watching", () => {
 	});
 });
 
+describe("two readings together", () => {
+	const both = async (a: object, b: object) => {
+		const { deps } = createTestDeps(), left = [{ ...READ, ...a }, { ...READ, ...b }];
+		return (await readQuestion({ ...deps, ai: { ...deps.ai, json: async () => left.shift() } }, "anything")).filters;
+	};
+	it("one reading's children don't count when both know the title, but do when neither does", async () => {
+		const ring = { means: { name: "Ring Quest", year: 2003 } };
+		expect((await both({ ...ring, kids: true }, ring)).kids).toBe(false);
+		expect((await both({ ...ring, kids: true }, { ...ring, kids: true })).kids).toBe(true);
+		expect((await both({ kids: true }, {})).kids).toBe(true);
+	});
+	it("goes by the first two of three, so one that never comes back costs nothing", async () => {
+		const { deps } = createTestDeps(), saw = { ...READ, means: { name: "Saw", year: 2004 } };
+		const said = [new Promise(() => undefined), Promise.resolve(saw), Promise.resolve(saw)];
+		const began = Date.now(), read = await readQuestion({ ...deps, ai: { ...deps.ai, json: () => said.shift() ?? Promise.reject(new Error("asked too often")) } }, "anything");
+		expect([read.sure, read.filters.means?.name]).toEqual([true, "Saw"]);
+		expect(Date.now() - began).toBeLessThan(1000);
+	});
+	it("doesn't rule out what the other reading says they asked for", async () => {
+		expect((await both({ genres: ["horror"] }, { avoid: ["horror", "war"] })).avoid).toEqual(["war"]);
+		expect((await both({ avoid: ["horror"] }, { genres: ["horror"] })).avoid).toEqual([]);
+	});
+});
+
 describe("the order and the reasons", () => {
 	it("puts a better match above a sequel, and always marks the title that's meant as the best", async () => {
 		const { deps, ai } = createTestDeps();
@@ -38,6 +64,35 @@ describe("the order and the reasons", () => {
 		expect(list("Closer Still")).toBe(3);
 		expect([...page.matchAll(/title\/(\d)"/g)].map((m) => m[1])).toEqual(["1", "3", "2"]);
 		expect(page).toMatch(/Spot on[\s\S]*Swing/);
+	});
+
+	it("leaves the same star's other films to the rows below when it knows the one that's quoted", async () => {
+		const { deps, ai } = createTestDeps();
+		await keep(deps, [show("1", "Swing"), show("2", "School Days")]);
+		ai.answers = [{ ...means("Swing"), similar: ["School Days"] }, { picks: [{ n: 1, fit: 95, why: "That one." }, { n: 2, fit: 80, why: "Same star." }] }];
+		const page = await ask(deps, "a line from it");
+		expect([...page.matchAll(/class="pick" href="\/title\/(\d)"/g)].map((m) => m[1])).toEqual(["1"]);
+		// One reading is enough when the picks agree with it.
+		ai.asked = [];
+		ai.answers = [{ ...means("Swing"), similar: ["School Days"] }, { picks: [{ n: 1, fit: 95, why: "That one." }, { n: 2, fit: 80, why: "Same star." }] }, READ];
+		expect(await ask(deps, "a line from it")).not.toContain('class="pick" href="/title/2"');
+	});
+
+	it("says where the title that's meant is when it's on a service that's switched off", async () => {
+		const { deps, ai } = createTestDeps();
+		await keep(deps, [show("1", "Trapped", { releaseYear: 2004, streamingOptions: { au: [option("binge")] } })]);
+		ai.answers = [means("Trapped", 2004), { picks: [] }];
+		const page = await (await (await client(deps, { services: "netflix" })).postJson("/api/suggest", { q: "wakes up chained in a bathroom" })).text();
+		expect(page).toMatch(/That sounds like <a href=\\"\/title\/1\\">Trapped<\/a> \(2004\), which is on Binge\. You have that switched off\./);
+	});
+
+	it("doesn't say a series is missing when its films are the matches", async () => {
+		const { deps, ai } = createTestDeps();
+		await keep(deps, [show("1", "Harry Potter and the Stone")]);
+		ai.answers = [{ ...means("Harry Potter"), similar: ["Harry Potter and the Stone"] }, { picks: [{ n: 1, fit: 95, why: "That one." }] }];
+		const page = await ask(deps, "yer a wizard");
+		expect(page).toContain("/title/1");
+		expect(page).not.toContain("That sounds like");
 	});
 
 	it("doesn't take a film with the same name from another era for the one that's meant", async () => {
@@ -97,6 +152,19 @@ describe("a series stays together", () => {
 		expect(await go({ min_year: 2020 }, [["Swing 2", 95]])).toEqual(["2"]);
 		expect(await go({ like: { name: "Swing", year: 1996 } }, [["Swing 2", 95]])).toEqual(["2"]);
 		expect(await go({}, [["Swing 2", 55]])).toEqual(["2"]);
+	});
+
+	it("knows a series by the first part of its names, when it shares people", async () => {
+		const { deps } = createTestDeps();
+		const wizard = { cast: ["Dan"], directors: ["Chris"] };
+		await keep(deps, [show("1", "Harry Potter and the Goblet", wizard), show("2", "Harry Potter and the Stone", wizard), show("3", "Harry Potter: A Quiz", other),
+			show("4", "Mission: Impossible", { cast: ["Tom"] }), show("5", "Mission: Impossible - Fallout", { cast: ["Tom"] }), show("6", "Missionary Man", { cast: ["Tom"] }),
+			show("7", "Snow White and the Hunter", { cast: ["Kris"] }), show("8", "Snowed In", { cast: ["Kris"] })]);
+		const series = async (id: string, name: string) => (await seriesOf(deps.db, id, name)).sort();
+		expect(await series("1", "Harry Potter and the Goblet")).toEqual(["2"]);
+		expect(await series("5", "Mission: Impossible - Fallout")).toEqual(["4"]);
+		expect(await series("4", "Mission: Impossible")).toEqual(["5"]);
+		expect(await series("7", "Snow White and the Hunter")).toEqual([]);
 	});
 
 	it("never pushes out the AI's own picks", async () => {

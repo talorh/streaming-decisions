@@ -3,6 +3,15 @@
 What changed on the site, newest first.
 
 ## 27 Dec 2026
+- [Enhancement] **Find:** Matches and other ideas are better known, fit what you said more closely, and sit under headings that are true of them
+- [Enhancement] **Find:** Works out hard jokes and quotes more reliably, by going with the first two of three readings
+- [Enhancement] **Find:** Going back to your suggestions from a title shows them straight away
+- [Fix] **Find:** Says when the title you mean, or one you searched for by name, is on a service you have switched off
+- [Fix] **Find:** "Scary but not gory" no longer rules out scary films, and a quote is no longer treated as children watching
+- [Fix] **Find:** Series named like Harry Potter, Mission: Impossible and The Lord of the Rings stay together
+- [Fix] **Find:** When you quote one film, others with the same star are listed as other ideas, not as matches
+- [Fix] **Find:** Understands "my 9yo" and "my son is 8"
+- [Fix] **Titles:** An empty More like this is never kept
 - [Enhancement] **Find:** "You might also like" has better known titles with a real reason, not just whatever sounds similar
 - [Fix] **Find:** A strong match brings the rest of its series, so Happy Gilmore 2 comes with the first one
 - [Enhancement] **Find:** Says when another in the series is on a service you have switched off

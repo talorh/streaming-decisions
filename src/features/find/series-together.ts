@@ -24,9 +24,15 @@ export async function withSeries(search: Searches, picks: Pick[], leave: Set<str
 	return all.sort((a, b) => (b.fit ?? 0) - (a.fit ?? 0));
 }
 
+const switchedOffIds = (services: string[]) => SERVICES.map((s) => s.id).filter((id) => !services.includes(id));
+
+/** The title they mean, when it's on a service that's off. */
+export const elsewhere = async (deps: AppDeps, f: Filters, services: string[]): Promise<Card | null> =>
+	(f.means && (await searchesFor(deps, f, switchedOffIds(services)).called(f.means.name, f.means.year))[0]) ?? null;
+
 /** Others in the best match's series that are only on services that are off. */
 export async function switchedOff(deps: AppDeps, f: Filters, services: string[], picks: Pick[], leave: Set<string>): Promise<Card[]> {
-	const best = picks[0], off = SERVICES.map((s) => s.id).filter((id) => !services.includes(id));
+	const best = picks[0], off = switchedOffIds(services);
 	if (!best || (best.fit ?? 0) < STRONG || !off.length) return [];
 	const [there, here] = await Promise.all([searchesFor(deps, f, off), searchesFor(deps, f, services)].map((s) => s.sameSeries(best.title, IN_SERIES)));
 	const on = new Set([...picks.map((p) => p.title.id), ...(here ?? []).map((t) => t.id), ...leave]);

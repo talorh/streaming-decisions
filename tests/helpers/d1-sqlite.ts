@@ -60,15 +60,21 @@ class SqliteD1 {
 	}
 }
 
-/** Fresh in-memory database with all migrations (including the seed) applied. */
-export function createTestDb(): D1Database {
-	const db = new DatabaseSync(":memory:");
-	db.exec("PRAGMA foreign_keys = ON");
-	// D1 applies each migration file in a transaction; do the same so deferred foreign keys behave alike.
+/** Every migration (including the seed) applied, each file in a transaction, as D1 does. */
+export function migrate(db: DatabaseSync): void {
 	for (const file of readdirSync("migrations").filter((f) => f.endsWith(".sql")).sort()) {
 		db.exec("BEGIN");
 		db.exec(readFileSync(`migrations/${file}`, "utf8"));
 		db.exec("COMMIT");
 	}
-	return new SqliteD1(db) as unknown as D1Database;
+}
+
+/** Like D1, over any SQLite database. */
+export const asD1 = (db: DatabaseSync): D1Database => new SqliteD1(db) as unknown as D1Database;
+
+export function createTestDb(): D1Database {
+	const db = new DatabaseSync(":memory:");
+	db.exec("PRAGMA foreign_keys = ON");
+	migrate(db);
+	return asD1(db);
 }

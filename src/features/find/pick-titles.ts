@@ -3,7 +3,7 @@
 import type { AppDeps } from "../../app/deps.ts";
 import { genreName, isGenre } from "../../shared/genres.ts";
 import type { Card } from "../catalogue/catalogue-repository.ts";
-import { type Look, type Picked, type PickedGroup, PICK, pickSchema, shortlist } from "./ask-prompts.ts";
+import { listLines, type Look, type Picked, PICK, pickSchema } from "./ask-prompts.ts";
 import type { OrElse } from "./or-else.ts";
 import type { Searches } from "./searches.ts";
 
@@ -22,14 +22,14 @@ export async function look(search: Searches, l: Look): Promise<{ what: string; f
 }
 
 /** `began`: when the family asked; a slow start leaves no time to search more. The picks, by their number in `titles`: the list as it ended up. */
-export async function pickTitles(deps: AppDeps, search: Searches, asked: string, start: Card[], began: number, orElse: OrElse): Promise<{ picks: Picked[]; more: PickedGroup[]; titles: Card[] }> {
+export async function pickTitles(deps: AppDeps, search: Searches, asked: string, start: Card[], began: number, orElse: OrElse): Promise<{ picks: Picked[]; titles: Card[] }> {
 	let titles = start;
 	const searched: string[] = [];
 	for (let round = 0; ; round++) {
 		const last = round === ROUNDS || deps.now().getTime() - began > SEARCH_UNTIL_MS;
-		const said = pickSchema.parse(await deps.ai.json(PICK, [asked, searched.length ? `\nYour searches:\n${searched.join("\n")}` : "", last ? "\nNo more searching: pick now." : "", `\nThe list:\n${shortlist(titles) || "(empty)"}`].join("\n"), WORDS));
+		const said = pickSchema.parse(await deps.ai.json(PICK, [asked, searched.length ? `\nYour searches:\n${searched.join("\n")}` : "", last ? "\nNo more searching: pick now." : "", `\nThe list:\n${listLines(titles) || "(empty)"}`].join("\n"), WORDS));
 		if (last && said.look.length) throw new Error("The AI kept searching and never picked");
-		if (last || !said.look.length) return { picks: said.picks, more: said.more, titles };
+		if (last || !said.look.length) return { picks: said.picks, titles };
 		const done = await Promise.all(said.look.slice(0, LOOKS).map((l) => orElse("search", look(search, l), { what: "a search that failed", found: [] })));
 		titles = once([...titles, ...done.flatMap((d) => d.found)]);
 		for (const d of done) searched.push(`${d.what}: ${d.found.length ? `numbers ${d.found.map((t) => titles.findIndex((x) => x.id === t.id) + 1).join(", ")}` : "none on their services"}`);

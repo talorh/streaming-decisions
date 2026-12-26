@@ -8,10 +8,13 @@ const NOT_THERE = [
 	/\bteen(age|aged)? (kids|children)\b/gi,
 ];
 const CHILDREN = /\b(kids|children|toddlers?|pre-?schoolers?|little ones?|kid[- ]friendly|(my|our) (kid|child))\b/i;
-const AGES = /((?:\d{1,2}(?:\s*(?:,|&|and|or|to|-)\s*|[\s-]*))+)(?:years?|yrs?)[\s-]*olds?\b/gi;
+const AGES = [
+	/((?:\d{1,2}(?:\s*(?:,|&|and|or|to|-)\s*|[\s-]*))+)(?:(?:years?|yrs?)[\s-]*olds?|y\/?o)\b/gi,
+	/\b(?:son|daughter|boy|girl|nephew|niece|grandson|granddaughter|he|she)(?:'s| is| just turned| turns| turning| who's| aged)+ (\d{1,2})\b(?! ?(?:%|hours?|hrs?|min))/gi,
+];
 
 export function childrenWatching(question: string): boolean {
 	const said = NOT_THERE.reduce((text, away) => text.replace(away, " "), question);
-	const ages = [...said.matchAll(AGES)].flatMap((m) => (m[1] ?? "").match(/\d{1,2}/g) ?? []).map(Number);
+	const ages = AGES.flatMap((age) => [...said.matchAll(age)]).flatMap((m) => (m[1] ?? "").match(/\d{1,2}/g) ?? []).map(Number);
 	return CHILDREN.test(said) || ages.some((age) => age <= OLDEST);
 }

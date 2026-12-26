@@ -38,6 +38,15 @@ describe("the AI's answer", () => {
 		expect(jsonIn('{"a":{"b":"}"}} Hope that helps {smile}')).toEqual({ a: { b: "}" } });
 		expect(() => jsonIn("Sorry, no.")).toThrow("no JSON");
 	});
+	it("mends a stray quote after a number, and only there", () => {
+		expect(jsonIn('{"titles":[{"name":"Luca 2","year":2021"},{"name":"Space: 1999","year": 1975" }]}')).toEqual({ titles: [{ name: "Luca 2", year: 2021 }, { name: "Space: 1999", year: 1975 }] });
+	});
+	it("asks the same model again when its thinking ran out of words, before the backup", async () => {
+		const asked: string[] = [];
+		const run = vi.fn(async (model: string) => { asked.push(model); return asked.length === 1 ? { choices: [{ message: { content: null } }] } : { response: '{"means":null}' }; });
+		expect(await createAi({ run } as unknown as Ai).json("system", "question", 100, true)).toEqual({ means: null });
+		expect(asked).toEqual([MODEL, MODEL]);
+	});
 	it("comes from the backup model when the first can't answer", async () => {
 		const asked: string[] = [];
 		const run = vi.fn(async (model: string) => { asked.push(model); if (asked.length === 1) throw new Error("model retired"); return { response: '{"picks":[]}' }; });

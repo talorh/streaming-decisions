@@ -1,4 +1,5 @@
 // Searching by name: a title's, or someone in it.
+import { searchable } from "../../shared/words.ts";
 import { CARD, type Card, SHOWN, toCard } from "./catalogue-repository.ts";
 
 type Row = Parameters<typeof toCard>[0];
@@ -26,12 +27,19 @@ export async function titlesCalled(db: D1Database, names: string[]): Promise<Arr
 	return results;
 }
 
+const withoutNumber = (name: string) => name.replace(/ (\d{1,2}|ii|iii|iv|v|vi|part .*)$/, "");
+/** What a title's series is called: its name without the number, and the part before a subtitle ("Mission: Impossible -
+ * Fallout") or before "and the" ("Harry Potter and the Goblet of Fire"). */
+export function seriesNames(name: string): string[] {
+	const first = name.match(/^(.{4,}?)(?::\s| [-–] )/)?.[1] ?? name.match(/^(\S+ \S.*?) and the /i)?.[1];
+	return [...new Set([name, ...(first ? [first] : [])].map((n) => withoutNumber(searchable(n))).filter(Boolean))];
+}
+
 /** The ids of the others in a title's series, oldest first: names that start the same way, with someone in common (so
  * "Up" doesn't bring "Up in the Air"). */
 export async function seriesOf(db: D1Database, id: string, name: string): Promise<string[]> {
-	const base = name.replace(/ (\d{1,2}|ii|iii|iv|v|vi|part .*)$/, "");
-	const { results } = await db.prepare(`SELECT t.id FROM titles t WHERE t.id <> ?1 AND ((t.search = ?2 AND ?2 <> ?4) OR ${startsWith("t.search", "?3")})
-		AND EXISTS (SELECT 1 FROM people p JOIN people q ON q.search = p.search WHERE p.title_id = t.id AND q.title_id = ?1) ORDER BY t.year LIMIT 12`).bind(id, base, `${base} `, name).all<{ id: string }>();
+	const { results } = await db.prepare(`SELECT t.id FROM titles t WHERE t.id <> ?1 AND EXISTS (SELECT 1 FROM json_each(?2) n WHERE (t.search = n.value AND t.search <> ?3) OR ${startsWith("t.search", "n.value || ' '")})
+		AND EXISTS (SELECT 1 FROM people p JOIN people q ON q.search = p.search WHERE p.title_id = t.id AND q.title_id = ?1) ORDER BY t.year LIMIT 12`).bind(id, JSON.stringify(seriesNames(name)), searchable(name)).all<{ id: string }>();
 	return results.map((r) => r.id);
 }
 

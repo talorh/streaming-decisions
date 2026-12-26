@@ -28,6 +28,19 @@ describe("searching for something by name", () => {
 		expect(await directMatches(deps, "hugh grant", ["binge"])).toMatchObject({ person: "Hugh Grant", titles: [] });
 	});
 
+	it("says what's on services that are switched off, and answers someone's films without the AI", async () => {
+		const { deps } = createTestDeps();
+		await keep(deps, [...catalogue(), show("6", "Paddington", { cast: ["Hugh Grant"], streamingOptions: { au: [option("binge")] } }), show("7", "Hugh's Show", { showType: "series", cast: ["Hugh Grant"] })]);
+		const page = async (q: string, services = "netflix") => (await client(deps, { services })).text(`/find?q=${encodeURIComponent(q)}`);
+		expect(await page("paddington")).toMatch(/title\/2"[\s\S]*On services you have switched off[\s\S]*title\/6"[\s\S]*on Binge/);
+		expect(await page("amelie", "binge")).toMatch(/Nothing called “amelie”[\s\S]*switched off[\s\S]*title\/3"/);
+		expect(await page("paddington", "netflix.binge")).not.toContain("switched off");
+		const films = await page("Hugh Grant movies");
+		expect(films).toContain("Hugh Grant on your services");
+		expect(films).toContain("/title/2");
+		expect(films).not.toContain("/title/7");
+	});
+
 	it("tells a description from a name", async () => {
 		const { deps } = createTestDeps();
 		await keep(deps, catalogue());
@@ -104,8 +117,8 @@ describe("suggestions", () => {
 		expect(page.indexOf("/title/5")).toBeLessThan(page.indexOf("Like it."));
 		expect(ai.list).toMatch(/1\. Saw \(film, 2010[\s\S]*\d\. Funny Girl/);
 		const without = await ask("stan", { name: "Saw", year: 2010 });
-		expect(without).toContain("That sounds like <strong>Saw</strong>, but we can't find it on your services.");
-		expect(without).not.toContain("/title/5");
+		expect(without).toContain('That sounds like <a href="/title/5">Saw</a> (2010), which is on Netflix. You have that switched off.');
+		expect(without).not.toContain('class="pick" href="/title/5"');
 		expect(page).not.toContain("That sounds like");
 	});
 
@@ -134,25 +147,21 @@ describe("suggestions", () => {
 			await (await client(deps)).postJson("/api/suggest", { q });
 			return ai.list;
 		};
-		expect(await list({ means: { name: "Golf Mad", year: null } })).toMatch(/what a fan of it would watch next[\s\S]*1\. Golf Mad[\s\S]*2\. School Mad/);
+		expect(await list({ means: { name: "Golf Mad", year: null } })).toMatch(/then its sequels and prequels[\s\S]*1\. Golf Mad[\s\S]*2\. School Mad/);
 		expect(await list({ like: { name: "Golf Mad", year: null } })).toMatch(/Leave the named title itself out[\s\S]*School Mad/);
 		expect(await list({ skills: ["mood", "nonsense"] })).toContain("how it leaves them feeling");
 		expect(await list({}, "a film for the kids")).toContain("The youngest one decides");
 		expect((await list({ kids: true, person: "Adam Sandler", skills: ["mood", "series"] })).match(/Advice for this kind/g)).toHaveLength(2);
 	});
 
-	it("ranks matches by how well they fit, and keeps others apart in groups that say why", async () => {
+	it("ranks matches by how well they fit, and leaves out ones that hardly do", async () => {
 		const { deps, ai, index } = createTestDeps();
-		await keep(deps, ["40", "41", "42", "43", "44", "45"].map((id) => show(id, `Film ${id}`, { cast: [`Actor ${id}`], directors: [`Director ${id}`] })));
-		index.near = ["40", "41", "42", "43", "44", "45"];
-		ai.answers = [READ, { picks: [{ n: 1, fit: 60, why: "Half of it." }, { n: 2, fit: 96, why: "All of it." }, { n: 3, fit: 20, why: "Same star only." }],
-			more: [{ heading: "More <b>with</b> the star", titles: [3, 2, 4, 4, 99] }, { heading: "Only one left", titles: [3, 5] }, { heading: "Broken" }, { heading: "Two others", titles: [5, 6] }] }];
+		await keep(deps, ["40", "41", "42"].map((id) => show(id, `Film ${id}`, { cast: [`Actor ${id}`], directors: [`Director ${id}`] })));
+		index.near = ["40", "41", "42"];
+		ai.answers = [READ, { picks: [{ n: 1, fit: 60, why: "Half of it." }, { n: 2, fit: 96, why: "All of it." }, { n: 3, fit: 20, why: "Same star only." }] }];
 		const page = await answer(await (await client(deps)).postJson("/api/suggest", { q: "a film about something" }));
-		const at = (text: string) => { const i = page.indexOf(text); expect([text, i > -1]).toEqual([text, true]); return i; };
-		const order = ["Best matches", "Spot on", "All of it.", "Partly matches", "Half of it.", "You might also like", "More &lt;b&gt;with&lt;/b&gt; the star", "/title/42", "/title/43", "Two others", "/title/44", "/title/45"].map(at);
-		expect(order).toEqual([...order].sort((a, b) => a - b));
-		expect(page).not.toMatch(/Same star only|Only one left|Broken/);
-		expect(page.match(/href="\/title\/41"/g)).toHaveLength(1);
+		expect(page).toMatch(/Best matches[\s\S]*Spot on[\s\S]*All of it\.[\s\S]*Partly matches[\s\S]*Half of it\./);
+		expect(page).not.toContain("Same star only");
 	});
 
 	it("copes with long words and long names", async () => {
@@ -196,7 +205,7 @@ describe("suggestions", () => {
 		const again = { look: [{ about: "anything" }] };
 		ai.answers = [READ, new Rounds([again, again, again, again])];
 		expect((await (await client(deps)).postJson("/api/suggest", { q: "something funny" })).status).toBe(200);
-		expect(ai.asked.length).toBe(5);
+		expect(ai.asked.length).toBe(6);
 	});
 
 	it("with two readings that disagree, lists both titles and forces neither", async () => {

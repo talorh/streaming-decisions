@@ -11,7 +11,7 @@ import { orElse } from "../find/or-else.ts";
 import { countUse } from "../find/usage-repository.ts";
 import { CHECK, checkedSchema, CHOOSE, chosenSchema, describeTitle, listLines, NAME, namedSchema } from "./like-prompts.ts";
 import { type LikeRow, savedRows, saveRows } from "./like-repository.ts";
-import { moreLike, overlap } from "./more-like.ts";
+import { likeness, moreLike } from "./more-like.ts";
 
 export interface LikeCards { heading: string | null; cards: Card[] }
 export const STAR_ROW = "More with ";
@@ -47,9 +47,8 @@ async function starRow(deps: AppDeps, t: Title, star: string | null, used: Set<s
 	const name = [...t.cast, ...t.directors].find((p) => star && searchable(p) === searchable(star));
 	if (!name) return [];
 	const sameSort = (c: Card) => ASIDES.some((g) => c.genres.includes(g) && t.genres.includes(g));
-	const suits = (c: Card) => 1.5 * overlap(t.genres, c.genres) + (c.rating ?? 40) / 100 + (c.kind === t.kind ? 0.3 : 0);
 	const cards = (await titlesWith(deps.db, searchable(name), EVERY_SERVICE, deps.now(), 60)).filter((c) => c.id !== t.id && !used.has(c.id) && (c.forKids || !t.forKids) && (sameSort(c) || !ASIDES.some((g) => c.genres.includes(g))))
-		.sort((a, b) => suits(b) - suits(a)).slice(0, IN_STAR_ROW);
+		.sort((a, b) => likeness(t, b) - likeness(t, a)).slice(0, IN_STAR_ROW);
 	return [{ heading: `${STAR_ROW}${name}`, ids: cards.map((c) => c.id) }];
 }
 
@@ -65,7 +64,8 @@ async function choose(deps: AppDeps, t: Title): Promise<LikeRow[]> {
 	const used = new Set<string>();
 	const take = (numbers: number[]) => numbers.flatMap((n) => { const id = list[n - 1]?.id; if (!id || used.has(id)) return []; used.add(id); return [id]; });
 	const [closest, ...rows] = await checked(deps, t, [{ heading: null, ids: take(said.closest) }, ...said.rows.filter((r) => !aboutSomeone(r.heading)).map((r) => ({ heading: clip(noDashes(r.heading), 50), ids: take(r.titles) }))], list);
-	return closest ? [closest, ...(await starRow(deps, t, said.star, new Set([closest, ...rows].flatMap((r) => r.ids)))), ...rows] : [];
+	// An empty first row would be kept for a fortnight.
+	return closest?.ids.length ? [closest, ...(await starRow(deps, t, said.star, new Set([closest, ...rows].flatMap((r) => r.ids)))), ...rows] : [];
 }
 
 /** Their services' part of each row. One left with too few isn't shown: its titles were chosen for its heading. */

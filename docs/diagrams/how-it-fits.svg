@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" role="img" aria-labelledby="t d"><title id="t">How Decisions fits together</title><desc id="d">A phone or computer reaches one Cloudflare Worker through the zone&#x27;s protections and Turnstile. The Worker uses D1 for the catalogue, Vectorize for searching by story and Workers AI. Scheduled jobs in the same Worker bring listings from the film API. Pictures go straight from the film API&#x27;s picture server to the browser.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b3b3b3"/></marker></defs>
+<style>text{font-family:Figtree,"Helvetica Neue","Segoe UI",Roboto,Ubuntu,sans-serif}.z{font-size:16px;font-weight:700;fill:#ff6067}.n{font-size:17px;font-weight:700;fill:#fff}.s{font-size:14px;fill:#b3b3b3}.w{font-size:14px;fill:#fff}.l{font-size:14px;fill:#fff}</style>
+<rect width="1200" height="700" rx="16" fill="#141414"/>
+<rect x="40" y="285" width="170" height="110" rx="8" fill="#141414" stroke="#b3b3b3"/>
+<text x="125.0" y="327" class="n" text-anchor="middle">Your family</text>
+<text x="125.0" y="348" class="s" text-anchor="middle">phone, tablet</text>
+<text x="125.0" y="367" class="s" text-anchor="middle">or computer</text>
+<rect x="260" y="50" width="250" height="600" rx="14" fill="#1c1c1c" stroke="#333"/><text x="280" y="80" class="z">The front door</text>
+<rect x="285" y="110" width="200" height="90" rx="8" fill="#2b2b2b" stroke="#4a4a4a"/>
+<text x="385.0" y="152" class="n" text-anchor="middle">DNS and TLS</text>
+<text x="385.0" y="172" class="s" text-anchor="middle">decisions.talor.org</text>
+<rect x="285" y="225" width="200" height="90" rx="8" fill="#2b2b2b" stroke="#4a4a4a"/>
+<text x="385.0" y="257" class="n" text-anchor="middle">Rate limit</text>
+<text x="385.0" y="278" class="s" text-anchor="middle">30 requests</text>
+<text x="385.0" y="297" class="s" text-anchor="middle">in 10 seconds</text>
+<rect x="285" y="340" width="200" height="90" rx="8" fill="#2b2b2b" stroke="#4a4a4a"/>
+<text x="385.0" y="372" class="n" text-anchor="middle">Turnstile</text>
+<text x="385.0" y="393" class="s" text-anchor="middle">once, then a signed</text>
+<text x="385.0" y="412" class="s" text-anchor="middle">pass for 30 days</text>
+<polyline points="210,340 255,340" fill="none" stroke="#b3b3b3" stroke-width="2" marker-end="url(#a)"/>
+<rect x="550" y="50" width="290" height="600" rx="14" fill="#1c1c1c" stroke="#333"/><text x="570" y="80" class="z">The Worker: decisions</text>
+<rect x="575" y="110" width="240" height="130" rx="8" fill="#e50914" stroke="#e50914"/>
+<text x="695.0" y="152" class="n" text-anchor="middle">Pages</text>
+<text x="695.0" y="174" class="w" text-anchor="middle">Home, Browse, Find,</text>
+<text x="695.0" y="192" class="w" text-anchor="middle">a title, Services;</text>
+<text x="695.0" y="212" class="w" text-anchor="middle">made on the server</text>
+<rect x="575" y="275" width="240" height="130" rx="8" fill="#e50914" stroke="#e50914"/>
+<text x="695.0" y="327" class="n" text-anchor="middle">Suggestions</text>
+<text x="695.0" y="348" class="w" text-anchor="middle">reads, looks up, picks,</text>
+<text x="695.0" y="367" class="w" text-anchor="middle">then arranges other ideas</text>
+<rect x="575" y="440" width="240" height="180" rx="8" fill="#e50914" stroke="#e50914"/>
+<text x="695.0" y="498" class="n" text-anchor="middle">Jobs</text>
+<text x="695.0" y="519" class="w" text-anchor="middle">every 15 minutes: index</text>
+<text x="695.0" y="538" class="w" text-anchor="middle">new titles, judge what&#x27;s</text>
+<text x="695.0" y="557" class="w" text-anchor="middle">fine for children</text>
+<text x="695.0" y="576" class="w" text-anchor="middle">3am: refresh the listings</text>
+<polyline points="510,340 545,340" fill="none" stroke="#b3b3b3" stroke-width="2" marker-end="url(#a)"/>
+<rect x="880" y="50" width="280" height="430" rx="14" fill="#1c1c1c" stroke="#333"/><text x="900" y="80" class="z">Data and AI on Cloudflare</text>
+<rect x="905" y="110" width="230" height="95" rx="8" fill="#2b2b2b" stroke="#4a4a4a"/>
+<text x="1020.0" y="144" class="n" text-anchor="middle">D1</text>
+<text x="1020.0" y="166" class="s" text-anchor="middle">titles, services, genres,</text>
+<text x="1020.0" y="184" class="s" text-anchor="middle">people, limits</text>
+<rect x="905" y="235" width="230" height="95" rx="8" fill="#2b2b2b" stroke="#4a4a4a"/>
+<text x="1020.0" y="270" class="n" text-anchor="middle">Vectorize</text>
+<text x="1020.0" y="290" class="s" text-anchor="middle">each title&#x27;s story,</text>
+<text x="1020.0" y="310" class="s" text-anchor="middle">to search by meaning</text>
+<rect x="905" y="360" width="230" height="95" rx="8" fill="#2b2b2b" stroke="#4a4a4a"/>
+<text x="1020.0" y="394" class="n" text-anchor="middle">Workers AI</text>
+<text x="1020.0" y="416" class="s" text-anchor="middle">DeepSeek reads and picks,</text>
+<text x="1020.0" y="434" class="s" text-anchor="middle">bge-m3 for meaning</text>
+<polyline points="840,260 875,260" fill="none" stroke="#b3b3b3" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+<rect x="905" y="540" width="230" height="110" rx="8" fill="#141414" stroke="#b3b3b3"/>
+<text x="1020.0" y="582" class="n" text-anchor="middle">Film API</text>
+<text x="1020.0" y="603" class="s" text-anchor="middle">Movie of the Night:</text>
+<text x="1020.0" y="622" class="s" text-anchor="middle">who has what in Australia</text>
+<polyline points="905,595 845,595" fill="none" stroke="#b3b3b3" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="1020,650 1020,675 125,675 125,400" fill="none" stroke="#b3b3b3" stroke-width="2" marker-end="url(#a)"/>
+<text x="570" y="668" class="l" text-anchor="middle">posters go straight to the browser, by signed links</text>
+</svg>

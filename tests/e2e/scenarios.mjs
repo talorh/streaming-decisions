@@ -34,7 +34,8 @@ export const SCENARIOS = [
 	} },
 	{ name: "describing something gets picks with reasons", async run({ page, base, site }) {
 		site.index.near = ["1", "2"];
-		site.ai.answers = [{ kind: "movie" }, { picks: [{ n: 2, fit: 95, why: "Silly from start to finish." }], more: [{ heading: "More easy laughs", titles: [3, 4, 5, 6] }] }];
+		site.ai.answers = [{ kind: "movie" }, { picks: [{ n: 2, fit: 95, why: "Silly from start to finish." }] }];
+		site.ai.ideas = () => ({ rows: [{ heading: "More easy laughs", titles: [2, 3, 4, 5] }] });
 		await page.goto(base);
 		await page.locator("#q").fill("something funny for tonight");
 		await page.locator("#q").press("Enter");
@@ -44,6 +45,17 @@ export const SCENARIOS = [
 		await noOverflow(page);
 		await page.locator(".pick").click();
 		await page.locator("#watch .go").first().waitFor();
+	} },
+	{ name: "going back to suggestions shows them again without asking again", async run({ page, base, site }) {
+		site.index.near = ["1", "2"];
+		site.ai.answers = [{ kind: "movie" }, { picks: [{ n: 1, fit: 95, why: "Silly from start to finish." }] }];
+		await page.goto(`${base}/find?q=something+funny+for+tonight`);
+		await page.locator(".pick").click();
+		await page.waitForURL("**/title/*");
+		const asked = site.ai.asked.length;
+		await page.locator("[data-back]").click();
+		await page.getByText("Silly from start to finish.").waitFor();
+		assert.equal(site.ai.asked.length, asked);
 	} },
 	{ name: "the box takes a long description, in lines, and grows with it", async run({ page, base, site }) {
 		site.index.near = ["1"];

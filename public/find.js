@@ -1,18 +1,38 @@
 // Find, when what was typed is a description: asks for suggestions and puts them in the page.
 import { api } from "./net.js";
+import { addArrows } from "./rails.js";
 
 const out = document.getElementById("out"), box = document.getElementById("q");
 const question = out.dataset.ask;
+/** The last answer in this tab, so going back to it from a title doesn't ask, and wait, again. */
+const KEPT = "suggestions";
+const MEANWHILE = [[5000, "Looking through your services"], [10_000, "Choosing the best ones"], [18_000, "Nearly there"]];
 
-if (question) {
-	const next = setTimeout(() => { document.getElementById("wait").textContent = "Looking through your services"; }, 6000);
+function kept() {
+	if (performance.getEntriesByType("navigation")[0]?.type !== "back_forward") return null;
+	try {
+		const last = JSON.parse(sessionStorage.getItem(KEPT));
+		return last?.question === question && last.services === out.dataset.services ? last.html : null;
+	} catch (err) {
+		console.warn("find: couldn't read the last answer", err);
+		return null;
+	}
+}
+
+/** The site's own markup (views/picks-view.ts), with every value in it escaped there. */
+function show(html) {
+	out.innerHTML = html;
+	for (const rail of out.querySelectorAll(".rail")) addArrows(rail);
+}
+
+async function ask() {
+	const wait = document.getElementById("wait");
+	const saying = MEANWHILE.map(([ms, words]) => setTimeout(() => { wait.textContent = words; }, ms));
 	try {
 		const { html } = await api("/api/suggest", { q: question });
-		clearTimeout(next);
-		// The site's own markup (views/picks-view.ts), with every value in it escaped there.
-		out.innerHTML = html;
+		show(html);
+		try { sessionStorage.setItem(KEPT, JSON.stringify({ question, services: out.dataset.services, html })); } catch (err) { console.warn("find: couldn't keep the answer", err); }
 	} catch (err) {
-		clearTimeout(next);
 		const said = document.createElement("p"), again = document.createElement("p"), link = document.createElement("a");
 		said.className = "sub";
 		said.textContent = err.message;
@@ -21,7 +41,14 @@ if (question) {
 		link.href = location.href;
 		link.textContent = "Try again";
 		again.append(link);
-		const wait = document.getElementById("wait");
 		wait.replaceWith(said, again);
+	} finally {
+		saying.forEach(clearTimeout);
 	}
+}
+
+if (question) {
+	const last = kept();
+	if (last) show(last);
+	else await ask();
 } else if (!box.value && matchMedia("(hover: hover) and (pointer: fine)").matches) box.focus();
