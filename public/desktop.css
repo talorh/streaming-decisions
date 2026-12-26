@@ -19,7 +19,8 @@
   html:not([data-view="mobile"]) .barfoot button:hover,html:not([data-view="mobile"]) .barfoot a:hover{color:var(--ink)}
   html:not([data-view="mobile"]) .foot{padding-bottom:28px}
   html:not([data-view="mobile"]) .top{display:none}
-  html:not([data-view="mobile"]) .ask{position:absolute;z-index:3;right:var(--pad);top:24px;width:350px;margin:0;background:rgba(20,20,20,.88);border:1px solid #6b6b6b}
+  html:not([data-view="mobile"]) .ask{position:absolute;z-index:3;right:var(--pad);top:24px;width:clamp(340px,30vw,440px);padding:0}
+  html:not([data-view="mobile"]) .ask .find{margin:0;background:rgba(30,30,30,.94);border:1px solid #6b6b6b}
   html:not([data-view="mobile"]) .hero{min-height:clamp(460px,72vh,780px)}
   html:not([data-view="mobile"]) .hero::after{background:linear-gradient(90deg,rgba(20,20,20,.9),rgba(20,20,20,.35) 48%,transparent 72%),linear-gradient(transparent 62%,var(--bg))}
   html:not([data-view="mobile"]) .says{padding-bottom:42px;max-width:760px}

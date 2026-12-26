@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createFilmApi, FilmQuotaSpent } from "../../src/platform/film-api.ts";
 import { createTurnstile } from "../../src/platform/turnstile.ts";
-import { jsonIn } from "../../src/platform/workers-ai.ts";
+import { BACKUP, createAi, jsonIn, MODEL } from "../../src/platform/workers-ai.ts";
 
 const answering = (body: unknown, o: { status?: number; headers?: Record<string, string> } = {}) => vi.fn(async (..._: Parameters<typeof fetch>) => Response.json(body, o));
 
@@ -35,6 +35,13 @@ describe("Turnstile", () => {
 describe("the AI's answer", () => {
 	it("is read out of a code fence", () => {
 		expect(jsonIn('```json\n{"picks":[]}\n```')).toEqual({ picks: [] });
+		expect(jsonIn('{"a":{"b":"}"}} Hope that helps {smile}')).toEqual({ a: { b: "}" } });
 		expect(() => jsonIn("Sorry, no.")).toThrow("no JSON");
+	});
+	it("comes from the backup model when the first can't answer", async () => {
+		const asked: string[] = [];
+		const run = vi.fn(async (model: string) => { asked.push(model); if (asked.length === 1) throw new Error("model retired"); return { response: '{"picks":[]}' }; });
+		expect(await createAi({ run } as unknown as Ai).json("system", "question", 100)).toEqual({ picks: [] });
+		expect(asked).toEqual([MODEL, BACKUP]);
 	});
 });

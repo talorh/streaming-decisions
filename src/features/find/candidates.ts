@@ -6,7 +6,7 @@ import { type Card, listCards, type Wanted } from "../catalogue/catalogue-reposi
 import { personNamed, titlesCalled, titlesWith } from "../catalogue/search-repository.ts";
 import type { Filters } from "./ask-prompts.ts";
 
-const BY_NAME = 8, BY_MEANING = 18, BY_FILTER = 10;
+const BY_NAME = 12, BY_MEANING = 18, BY_FILTER = 10;
 /** Children are only ever offered what's listed as one of these. */
 const FOR_KIDS = ["family", "animation"];
 

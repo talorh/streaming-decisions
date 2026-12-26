@@ -63,8 +63,8 @@ describe("suggestions", () => {
 		index.near = ["5", "1", "2"];
 		ai.answers = [{ ...READ, kids: true, genres: ["comedy"] }, { picks: [{ n: 1, why: "Good for all." }] }];
 		await (await client(deps)).postJson("/api/suggest", { q: "a comedy for the kids" });
-		expect(ai.asked[1]?.question).toContain("1. Paddington 2");
-		expect(ai.asked[1]?.question).not.toMatch(/Saw|Funny Girl/);
+		expect(ai.list).toContain("1. Paddington 2");
+		expect(ai.list).not.toMatch(/Saw|Funny Girl/);
 	});
 
 	it("keeps to family titles for children even when the AI can't read the question", async () => {
@@ -90,8 +90,25 @@ describe("suggestions", () => {
 		const page = await ask("netflix", { name: "SAW!", year: 2010 });
 		expect(page.indexOf("/title/5")).toBeGreaterThan(-1);
 		expect(page.indexOf("/title/5")).toBeLessThan(page.indexOf("Like it."));
-		expect(ai.asked[1]?.question).toMatch(/1\. Saw[\s\S]*2\. Funny Girl/);
+		expect(ai.list).toMatch(/1\. Saw[\s\S]*2\. Funny Girl/);
 		expect(await ask("stan", { name: "Saw", year: 2010 })).not.toContain("Saw");
+	});
+
+	it("with two readings that disagree, lists both titles and forces neither", async () => {
+		const { deps, ai } = createTestDeps();
+		await keep(deps, catalogue());
+		ai.answers = [{ ...READ, means: { name: "Saw", year: 2010 } }, { picks: [{ n: 2, why: "Fits every detail." }] }, { ...READ, means: { name: "Notting Hill", year: 2010 } }];
+		const page = await answer(await (await client(deps)).postJson("/api/suggest", { q: "bookshop bloke meets a film star" }));
+		expect(ai.list).toMatch(/1\. Saw[\s\S]*2\. Notting Hill/);
+		expect(page).toContain("Notting Hill");
+		expect(page).not.toContain("Saw");
+	});
+
+	it("goes on with one reading when the other fails", async () => {
+		const { deps, ai } = createTestDeps();
+		await keep(deps, catalogue());
+		ai.answers = [{ ...READ, means: { name: "Amelie", year: null } }, { picks: [{ n: 1, why: "Charming." }] }, new Error("ran out of words")];
+		expect(await answer(await (await client(deps)).postJson("/api/suggest", { q: "french waitress fixes everyone's life" }))).toContain("/title/3");
 	});
 
 	it("someone named in a description limits it to what they're in", async () => {
@@ -103,7 +120,7 @@ describe("suggestions", () => {
 			ai.asked = [];
 			ai.answers = [{ ...READ, person, kids }, { picks: [{ n: 1, why: "Yes." }] }];
 			await c.postJson("/api/suggest", { q: `something with ${person}` });
-			return ai.asked[1]?.question ?? "";
+			return ai.list;
 		};
 		expect(await listed("Hugh Grant", false)).toMatch(/1\. Paddington 2[\s\S]*2\. Notting Hill/);
 		expect(await listed("Hugh Grant", false)).not.toContain("Funny Girl");
@@ -117,8 +134,8 @@ describe("suggestions", () => {
 		index.near = ["4", "1"];
 		ai.answers = [READ, { picks: [{ n: 1, why: "Yes." }] }];
 		await (await client(deps, { services: "stan" })).postJson("/api/suggest", { q: "something romantic" });
-		expect(ai.asked[1]?.question).toContain("1. Notting Hill");
-		expect(ai.asked[1]?.question).not.toContain("Funny Girl");
+		expect(ai.list).toContain("1. Notting Hill");
+		expect(ai.list).not.toContain("Funny Girl");
 	});
 
 	it("still answers with the AI down, the index down, or its answer unreadable", async () => {
@@ -140,10 +157,10 @@ describe("suggestions", () => {
 
 	it("stops at the day's limits, a minute's limit and a question that's too long", async () => {
 		const { deps, fake } = createTestDeps();
-		await deps.db.prepare("INSERT INTO ai_usage (day, who, uses) VALUES ('2026-12-26', 'site', 600)").run();
+		await deps.db.prepare("INSERT INTO ai_usage (day, who, uses) VALUES ('2026-12-26', 'site', 300)").run();
 		const c = await client(deps);
 		expect((await c.postJson("/api/suggest", { q: "something funny" })).status).toBe(429);
-		expect((await c.postJson("/api/suggest", { q: "x".repeat(301) })).status).toBe(400);
+		expect((await c.postJson("/api/suggest", { q: "x".repeat(1001) })).status).toBe(400);
 		fake.allowed = false;
 		expect((await c.postJson("/api/suggest", { q: "something funny" })).status).toBe(429);
 	});

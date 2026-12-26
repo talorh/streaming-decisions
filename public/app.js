@@ -12,6 +12,11 @@ document.addEventListener("click", (e) => {
 	if (e.target.closest("[data-back]") && document.referrer.startsWith(location.origin) && history.length > 1) { e.preventDefault(); history.back(); }
 });
 
+// Enter looks for it, as in a search box. Shift and Enter starts a new line.
+document.querySelector(".find textarea")?.addEventListener("keydown", (e) => {
+	if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); }
+});
+
 const ARROW = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 if (matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)").matches) {
 	for (const rail of document.querySelectorAll(".rail")) {

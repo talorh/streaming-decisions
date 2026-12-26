@@ -4,6 +4,7 @@ import { clip, count } from "../../../shared/words.ts";
 import { facts, rail, serviceDots } from "../../../ui/cards.ts";
 import { ICONS } from "../../../ui/icons.ts";
 import { layout } from "../../../ui/layout.ts";
+import { askBox } from "../../find/views/ask-box.ts";
 import type { Card } from "../../catalogue/catalogue-repository.ts";
 import type { Home } from "../home-service.ts";
 
@@ -14,6 +15,6 @@ const hero = (t: Card): SafeHtml => html`<section class="hero"><picture><source 
 export function homePage(home: Home, serviceCount: number, now: Date): SafeHtml {
 	const empty = html`<section class="empty"><h1>Nothing to show yet</h1><p>None of the services you have switched on has anything to list.</p><p><a class="btn" href="/services">Choose your services</a></p></section>`;
 	return layout({ title: "Decisions", tab: "home", bodyClass: "home" }, html`<div class="top"><a class="mark" href="/">Decisions</a><a class="pill" href="/services">${count(serviceCount, "service")}</a></div>
-<a class="ask" href="/find">${ICONS.find}What does everyone feel like?</a>
+<div class="ask">${askBox("", 3)}</div>
 ${home.hero ? hero(home.hero) : ""}${home.rows.length ? home.rows.map((r) => rail(r.name, r.cards, r.more, r.leaving ? (t) => (t.expiresAt ? daysLeft(t.expiresAt, now) : "Leaving soon") : undefined)) : empty}`);
 }

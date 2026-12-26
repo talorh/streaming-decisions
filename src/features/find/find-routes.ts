@@ -5,10 +5,10 @@ import { parseJson } from "../../shared/validation.ts";
 import { z } from "zod";
 import { suggest } from "./ask-service.ts";
 import { directMatches } from "./find-service.ts";
+import { MAX_QUESTION } from "./views/ask-box.ts";
 import { findPage } from "./views/find-page.ts";
 import { picksView } from "./views/picks-view.ts";
 
-export const MAX_QUESTION = 300;
 const question = z.object({ q: z.string().trim().min(2, "Say a little more").max(MAX_QUESTION, `Keep it under ${MAX_QUESTION} characters`) });
 
 export function registerFindRoutes(router: Router): void {

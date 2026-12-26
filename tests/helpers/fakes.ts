@@ -9,13 +9,17 @@ export const NOW = new Date("2026-12-26T00:00:00.000Z");
 export const TEST_CONFIG: AppConfig = { turnstileSiteKey: "site-key", turnstileSecret: "secret", passSecret: "pass-secret", filmKey: "film-key", siteHost: "decisions.talor.org", staging: false };
 
 export class FakeAi {
-	/** Answers in turn: the reading of the question, then the picks. An Error is thrown. */
+	/** The reading of the question, the picks, and the second reading when it differs. Nothing, or an Error, is thrown. */
 	answers: unknown[] = [];
 	asked: Array<{ system: string; question: string }> = [];
 	embedDown = false;
+	/** What the picks were made from: the question and its numbered list. */
+	get list() { return this.asked.find((a) => a.system.includes('"picks"'))?.question ?? ""; }
 	async json(system: string, question: string) {
 		this.asked.push({ system, question });
-		const next = this.answers.shift();
+		const [read, picks, second = read] = this.answers;
+		const reading = !system.includes('"picks"');
+		const next = !reading ? picks : this.asked.filter((a) => a.system === system).length === 1 ? read : second;
 		if (next === undefined || next instanceof Error) throw next ?? new Error("Workers AI gave no answer");
 		return next;
 	}

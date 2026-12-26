@@ -35,13 +35,28 @@ export const SCENARIOS = [
 		site.index.near = ["1", "2"];
 		site.ai.answers = [{ kind: "movie" }, { picks: [{ n: 2, why: "Silly from start to finish." }] }];
 		await page.goto(base);
-		await page.locator(".ask").click();
 		await page.locator("#q").fill("something funny for tonight");
 		await page.locator("#q").press("Enter");
 		await page.getByText("Silly from start to finish.").waitFor();
 		await noOverflow(page);
 		await page.locator(".pick").click();
 		await page.locator("#watch .go").first().waitFor();
+	} },
+	{ name: "the box takes a long description, in lines, and grows with it", async run({ page, base, site }) {
+		site.index.near = ["1"];
+		site.ai.answers = [{ kind: "movie" }, { picks: [{ n: 1, why: "Everyone will like it." }] }];
+		await page.goto(`${base}/find`);
+		const box = page.locator("#q"), height = () => box.evaluate((e) => e.offsetHeight), before = await height();
+		assert.ok(before >= 130, `only ${before}px tall`);
+		const said = Array.from({ length: 12 }, () => "Nothing gory, and Nan has to like it too.").join(" ");
+		await box.fill(said);
+		await box.press("Shift+Enter");
+		await box.pressSequentially("Under two hours.");
+		await noOverflow(page);
+		await box.press("Enter");
+		await page.getByText("Everyone will like it.").waitFor();
+		assert.match(site.ai.asked[0].question, /^Nothing gory[\s\S]*Under two hours\.$/);
+		assert.match(await box.inputValue(), /Under two hours\.$/);
 	} },
 	{ name: "too many questions says so and offers another try", async run({ page, base, site }) {
 		site.fake.allowed = false;

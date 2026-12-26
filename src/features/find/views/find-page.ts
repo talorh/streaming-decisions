@@ -3,6 +3,7 @@ import { count } from "../../../shared/words.ts";
 import { card } from "../../../ui/cards.ts";
 import { layout } from "../../../ui/layout.ts";
 import type { Matches } from "../find-service.ts";
+import { askBox } from "./ask-box.ts";
 
 const TRIES = [
 	"Pro golfer eats pieces of shit for breakfast", "Reader needs t-t-today junior", "Water distribution engineer dominates college football",
@@ -17,8 +18,8 @@ ${m.titles.length ? html`<div class="grid">${m.titles.map((t) => card(t))}</div>
 /** `matches`: null when it's a description, which find.js asks the AI about once the page is there. */
 export function findPage(q: string, matches: Matches | null): SafeHtml {
 	const asking = q.length >= 2 && !matches;
-	return layout({ title: "Find", tab: "find", scripts: ["/find.js"] }, html`<h1 class="big">Find something</h1>
-<form class="find" action="/find" id="find" role="search"><input id="q" name="q" type="search" value="${q}" maxlength="300" placeholder="A title, an actor or a description" aria-label="A title, an actor or a description" autocomplete="off" enterkeyhint="search" required minlength="2"><button type="submit">Find</button></form>
-<div id="out" class="out" aria-live="polite"${asking ? html` data-ask="${q}"` : ""}>${matches ? found(q, matches) : asking ? html`<p class="wait" id="wait">Looking through your services</p><noscript><p class="sub">Suggestions need JavaScript. Searching for a title or an actor works without it.</p></noscript>`
-	: html`<h2>Try describing it</h2><ul class="tries">${TRIES.map((t) => html`<li><a href="${link(t)}">${t}</a></li>`)}</ul>`}</div>`);
+	return layout({ title: "Find", tab: "find", scripts: ["/find.js"] }, html`<h1 class="big">What do you feel like?</h1>
+${askBox(q, 5)}
+<div id="out" class="out" aria-live="polite"${asking ? html` data-ask="${q}"` : ""}>${matches ? found(q, matches) : asking ? html`<p class="wait" id="wait">Working out what you mean</p><noscript><p class="sub">Suggestions need JavaScript. Searching for a title or an actor works without it.</p></noscript>`
+	: html`<h2>Try one of these</h2><ul class="tries">${TRIES.map((t) => html`<li><a href="${link(t)}">${t}</a></li>`)}</ul>`}</div>`);
 }
