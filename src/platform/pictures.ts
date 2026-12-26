@@ -19,7 +19,8 @@ export function createPictures(o: { bucket: R2Bucket; fetch?: typeof fetch }): P
 			if (new URL(url).host !== HOST) throw new Error(`A picture from ${new URL(url).host}, not the film API`);
 			const res = await call(url, { headers: { "User-Agent": CLIENT }, signal: AbortSignal.timeout(TIMEOUT_MS), redirect: "manual" });
 			if (!res.ok || res.headers.get("Content-Type") !== "image/jpeg" || Number(res.headers.get("Content-Length") ?? 0) > MAX_BYTES) {
-				console.warn(JSON.stringify({ event: "picture_refused", key, status: res.status }));
+				const said = res.ok ? "" : (await res.text()).replace(/<[^>]*>|\s+/g, " ").replace(/ +/g, " ").slice(0, 300);
+				console.warn(JSON.stringify({ event: "picture_refused", key, status: res.status, type: res.headers.get("Content-Type"), cache: res.headers.get("X-Cache"), said }));
 				return null;
 			}
 			const bytes = await res.arrayBuffer();
