@@ -7,7 +7,7 @@ import { type Filters, filtersSchema, READ } from "./ask-prompts.ts";
 /** `sure`: both readings named the same title. */
 export interface Reading { filters: Filters; sure: boolean }
 
-const WAIT_FOR_SECOND_MS = 4_000, WORDS = 500;
+const WAIT_FOR_SECOND_MS = 10_000, WORDS = 500;
 
 export async function readQuestion(deps: AppDeps, question: string): Promise<Reading> {
 	const read = async (which: 0 | 1) => ({ which, filters: filtersSchema.parse(await deps.ai.json(READ, question, WORDS, true)) });
