@@ -79,6 +79,21 @@ describe("suggestions", () => {
 		}
 	});
 
+	it("puts the title a joke or a quote is about first, even when the AI passes over it, and only on a service that's on", async () => {
+		const { deps, ai } = createTestDeps();
+		await keep(deps, [show("90", "Saw", { releaseYear: 1930 }), ...catalogue()]);
+		const ask = async (services: string, means: unknown) => {
+			ai.asked = [];
+			ai.answers = [{ ...READ, means, similar: ["Funny Girl", "Not A Real Film"] }, { picks: [{ n: 2, why: "Like it." }] }];
+			return answer(await (await client(deps, { services })).postJson("/api/suggest", { q: "bloke wakes up chained in a bathroom" }));
+		};
+		const page = await ask("netflix", { name: "SAW!", year: 2010 });
+		expect(page.indexOf("/title/5")).toBeGreaterThan(-1);
+		expect(page.indexOf("/title/5")).toBeLessThan(page.indexOf("Like it."));
+		expect(ai.asked[1]?.question).toMatch(/1\. Saw[\s\S]*2\. Funny Girl/);
+		expect(await ask("stan", { name: "Saw", year: 2010 })).not.toContain("Saw");
+	});
+
 	it("someone named in a description limits it to what they're in", async () => {
 		const { deps, ai, index } = createTestDeps();
 		await keep(deps, catalogue());

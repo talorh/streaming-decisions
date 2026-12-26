@@ -18,6 +18,12 @@ export async function personNamed(db: D1Database, q: string): Promise<{ name: st
 		GROUP BY p.search ORDER BY p.search = ?3 DESC, count(*) DESC, min(t.rank) LIMIT 1`).bind(starts(q), `% ${q}%`, q).first<{ name: string; search: string }>();
 }
 
+/** The ids of titles called exactly one of these (as searchable() makes them), with their names and years. */
+export async function titlesCalled(db: D1Database, names: string[]): Promise<Array<{ id: string; search: string; year: number | null }>> {
+	const { results } = await db.prepare("SELECT id, search, year FROM titles WHERE search IN (SELECT value FROM json_each(?)) ORDER BY rank").bind(JSON.stringify(names)).all<{ id: string; search: string; year: number | null }>();
+	return results;
+}
+
 export async function titlesWith(db: D1Database, person: string, services: string[], now: Date, limit = 40): Promise<Card[]> {
 	const { results } = await db.prepare(`SELECT ${CARD} FROM people p JOIN titles t ON t.id = p.title_id WHERE p.search = ?3 AND ${SHOWN} ORDER BY t.rank LIMIT ?4`)
 		.bind(JSON.stringify(services), now.toISOString(), person, limit).all<Row>();

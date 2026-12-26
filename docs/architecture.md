@@ -12,7 +12,7 @@ One Worker serves everything (`src/index.ts`), with pages made on the server and
 
 **The search index** (`src/jobs/index-titles.ts`, every 15 minutes): titles that are new or changed go into Vectorize through bge-m3.
 
-**A suggestion** (`src/features/find/ask-service.ts`): the AI reads the question into filters; the index finds titles close in meaning and the filters find popular ones, all on services that are on; the AI picks from that numbered list. It can't name a title that isn't on it. When children are mentioned, only family and animation titles are on the list. Each part can fail and there's still an answer.
+**A suggestion** (`src/features/find/ask-service.ts`, `candidates.ts`): the AI reads the question into filters, and names the title it's quoting or joking about and others like it; those are looked up, the index finds titles close in meaning and the filters find popular ones, all on services that are on; the AI picks from that numbered list. It can't name a title that isn't on it. When children are mentioned, only family and animation titles are on the list. Each part can fail and there's still an answer.
 
 **Limits**: the zone's rate limit, 10 suggestions a minute an address, 60 a day a pass, 600 a day for the site.
 

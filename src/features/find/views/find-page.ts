@@ -4,7 +4,10 @@ import { card } from "../../../ui/cards.ts";
 import { layout } from "../../../ui/layout.ts";
 import type { Matches } from "../find-service.ts";
 
-const TRIES = ["Happy Gilmore", "Adam Sandler", "An Adam Sandler movie the kids can watch", "Something silly like Happy Gilmore", "A big family comedy like Grown Ups"];
+const TRIES = [
+	"Pro golfer eats pieces of shit for breakfast", "Reader needs t-t-today junior", "Water distribution engineer dominates college football",
+	"Dad's new remote skips the boring bits of his life", "Bloke has to win over the same woman every single day",
+];
 const link = (q: string, ask = false) => `/find?${new URLSearchParams({ q, ...(ask ? { ask: "1" } : {}) })}`;
 
 const found = (q: string, m: Matches): SafeHtml => html`<h2>${m.person ? `${m.person} on your services` : `${count(m.titles.length, "title")} for “${q}”`}</h2>
