@@ -91,7 +91,10 @@ describe("suggestions", () => {
 		expect(page.indexOf("/title/5")).toBeGreaterThan(-1);
 		expect(page.indexOf("/title/5")).toBeLessThan(page.indexOf("Like it."));
 		expect(ai.list).toMatch(/1\. Saw[\s\S]*2\. Funny Girl/);
-		expect(await ask("stan", { name: "Saw", year: 2010 })).not.toContain("Saw");
+		const without = await ask("stan", { name: "Saw", year: 2010 });
+		expect(without).toContain("That sounds like <strong>Saw</strong>, but we can't find it on your services.");
+		expect(without).not.toContain("/title/5");
+		expect(page).not.toContain("That sounds like");
 	});
 
 	it("with two readings that disagree, lists both titles and forces neither", async () => {

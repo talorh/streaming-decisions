@@ -10,7 +10,8 @@ import { readQuestion } from "./read-question.ts";
 import { clearOldUse, countUse, SITE } from "./usage-repository.ts";
 
 export interface Pick { title: Card; why: string }
-export interface Suggestions { picks: Pick[]; byAi: boolean }
+/** `missing`: the title both readings say is meant, when it isn't on the services that are on. */
+export interface Suggestions { picks: Pick[]; byAi: boolean; missing: string | null }
 
 /** A day's suggestions: one visitor's, and the whole site's (what the AI can cost has a ceiling whoever is asking). */
 export const A_VISITOR_A_DAY = 60, SITE_A_DAY = 300;
@@ -41,11 +42,12 @@ export async function suggest(deps: AppDeps, question: string, services: string[
 	const read = await orElse("read", readQuestion(deps, question), { filters: OPEN, sure: false });
 	const filters = { ...read.filters, kids: read.filters.kids || CHILDREN.test(question) };
 	const { titles, meant } = await candidates(deps, question, filters, services, orElse);
-	if (!titles.length) return { picks: [], byAi: false };
+	const missing = read.sure && !meant ? (filters.means?.name ?? null) : null;
+	if (!titles.length) return { picks: [], byAi: false, missing };
 	const said = await orElse("pick", deps.ai.json(PICK, `What they said: ${question}\nChildren watching: ${filters.kids ? "yes" : "not mentioned"}${filters.person ? `\nThey asked for ${filters.person}. The list doesn't say who is in each title, so don't leave one out for that.` : ""}${meant ? `\nThey may mean number 1, ${meant.name}. If its story fits what they said, put it first, then ones like it. If another on the list fits every detail better, put that first.` : ""}\n\nThe list:\n${shortlist(titles)}`, 700).then((x) => picksSchema.parse(x).picks), null);
 	const picks = said ? withMeant(chosen(said, titles), read.sure ? meant : null) : [];
-	if (picks.length || said) return { picks, byAi: true };
-	return { picks: titles.slice(0, FALLBACK_PICKS).map((title) => ({ title, why: clip(title.overview, 130) })), byAi: false };
+	if (picks.length || said) return { picks, byAi: true, missing };
+	return { picks: titles.slice(0, FALLBACK_PICKS).map((title) => ({ title, why: clip(title.overview, 130) })), byAi: false, missing };
 }
 
 /** A title both readings named is always among the picks: first when the AI passed over it, otherwise where the AI put it. */
