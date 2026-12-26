@@ -61,10 +61,11 @@ describe("other ideas", () => {
 	});
 
 	it("when there are too few, use what's like the best match, still keeping to what they said", async () => {
-		const { deps, ai, index } = await setUp([show("40", "Gory", { ...alone("40"), genres: genres("crime") })]);
+		const lead = { cast: ["Actor 1"] };
+		const { deps, ai, index } = await setUp([show("40", "Gory", { ...alone("40"), genres: genres("crime") }), ...["50", "51", "52"].map((id) => show(id, `Same Lead ${id}`, lead))]);
 		index.near = ["1", "2", "3", "4", "5", "6", "7", "8", "40"];
 		const numbers = (...names: string[]) => names.map((name) => Number(ai.likeAsked.at(-1)?.match(new RegExp(`(\\d+)\\. ${name} \\(`))?.[1]));
-		const like = () => [() => ({ closest: numbers("Gory", "Pins", "Dodge", "Big Whistle"), star: null, rows: [{ heading: "Mates behaving badly", titles: numbers("Clown", "Old Pals", "Hoop Dream") }] })];
+		const like = () => [() => ({ closest: numbers("Gory", "Pins", "Dodge", "Big Whistle"), star: "Actor 1", rows: [{ heading: "Mates behaving badly", titles: numbers("Clown", "Old Pals", "Hoop Dream") }] })];
 		ai.answers = [{ ...READ, avoid: ["crime"] }, { picks: [{ n: 1, fit: 95, why: "Good." }], more: [{ heading: "Weak ones", titles: [2, 3] }] }];
 		ai.likes = like();
 		expect(rows(await ask(deps))).toEqual([["More like Fairway", "2", "3", "4"], ["Mates behaving badly", "6", "8", "5"]]);

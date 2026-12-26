@@ -4,7 +4,7 @@ import type { AppDeps } from "../../app/deps.ts";
 import { clip, noDashes } from "../../shared/words.ts";
 import type { Card } from "../catalogue/catalogue-repository.ts";
 import { requireTitle } from "../catalogue/title-repository.ts";
-import { chosenLists } from "../title/like-lists.ts";
+import { chosenLists, STAR_ROW } from "../title/like-lists.ts";
 import type { PickedGroup } from "./ask-prompts.ts";
 import type { Pick } from "./ask-service.ts";
 import { type Idea, withStar } from "./more-ideas.ts";
@@ -29,10 +29,10 @@ function grouped(from: Idea[], above: string[], fewest = FEWEST): Group[] {
 	return groups;
 }
 
-/** The best match's "More like this", kept to what fits the rest of what they said. */
+/** The best match's "More like this", kept to what fits the rest of what they said. Its star is only the reason when two matches share them (withStar). */
 async function likeBest(deps: AppDeps, search: Searches, best: Card, services: string[], passId: string): Promise<Idea[]> {
 	const rows = (await chosenLists(deps, await requireTitle(deps.db, best.id, deps.now()), services, passId)) ?? [];
-	return Promise.all(rows.map(async (r) => ({ heading: r.heading ?? `More like ${best.name}`, titles: await search.fitting(r.cards.map((c) => c.id)) })));
+	return Promise.all(rows.filter((r) => !r.heading?.startsWith(STAR_ROW)).map(async (r) => ({ heading: r.heading ?? `More like ${best.name}`, titles: await search.fitting(r.cards.map((c) => c.id)) })));
 }
 
 export async function otherIdeas(deps: AppDeps, search: Searches, ideas: Idea[], { picks, said, liked, services, passId }: Around): Promise<Group[]> {

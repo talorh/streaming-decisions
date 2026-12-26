@@ -14,6 +14,7 @@ import { type LikeRow, savedRows, saveRows } from "./like-repository.ts";
 import { moreLike, overlap } from "./more-like.ts";
 
 export interface LikeCards { heading: string | null; cards: Card[] }
+export const STAR_ROW = "More with ";
 const EVERY_SERVICE = SERVICES.map((s) => s.id);
 /** New lists a day, whoever asks: what the AI can cost has a ceiling. */
 export const LISTS_A_DAY = 300;
@@ -49,7 +50,7 @@ async function starRow(deps: AppDeps, t: Title, star: string | null, used: Set<s
 	const suits = (c: Card) => 1.5 * overlap(t.genres, c.genres) + (c.rating ?? 40) / 100 + (c.kind === t.kind ? 0.3 : 0);
 	const cards = (await titlesWith(deps.db, searchable(name), EVERY_SERVICE, deps.now(), 60)).filter((c) => c.id !== t.id && !used.has(c.id) && (c.forKids || !t.forKids) && (sameSort(c) || !ASIDES.some((g) => c.genres.includes(g))))
 		.sort((a, b) => suits(b) - suits(a)).slice(0, IN_STAR_ROW);
-	return [{ heading: `More with ${name}`, ids: cards.map((c) => c.id) }];
+	return [{ heading: `${STAR_ROW}${name}`, ids: cards.map((c) => c.id) }];
 }
 
 async function choose(deps: AppDeps, t: Title): Promise<LikeRow[]> {
