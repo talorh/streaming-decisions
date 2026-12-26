@@ -49,7 +49,8 @@ export class FakeIndex {
 	saved: IndexedTitle[] = [];
 	removed: string[] = [];
 	async remove(ids: string[]) { this.removed.push(...ids); }
-	async save(titles: IndexedTitle[]) { this.saved.push(...titles); }
+	saves = 0;
+	async save(titles: IndexedTitle[]) { this.saves++; this.saved.push(...titles); }
 	async closest() { return this.near; }
 	async like() { if (this.down) throw new Error("Vectorize didn't answer"); return this.near; }
 	down = false;

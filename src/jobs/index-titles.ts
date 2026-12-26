@@ -3,7 +3,8 @@ import type { AppDeps } from "../app/deps.ts";
 import { type DueTitle, markEmbedded, titlesDue, titlesGone } from "../features/catalogue/title-repository.ts";
 import { genreName } from "../shared/genres.ts";
 
-const A_BATCH = 50, A_RUN = 8000, A_REMOVAL = 500, AT_ONCE = 4;
+/** The index refuses many small saves close together, so each is big; the embedder takes far fewer texts at a time. */
+const A_BATCH = 500, AN_EMBED = 50, A_RUN = 8000, A_REMOVAL = 500, AT_ONCE = 2;
 
 /** The story alone: with its name, "Paddington 2" is close to every other sequel. Names and people are looked up as such. */
 export const describe = (t: DueTitle): string =>
@@ -23,7 +24,10 @@ export async function indexTitles(deps: AppDeps): Promise<Record<string, unknown
 	const lane = async () => {
 		for (let batch = batches.shift(); batch; batch = batches.shift()) {
 			try {
-				const values = await deps.ai.embed(batch.map(describe));
+				const texts = batch.map(describe);
+				const parts = Array.from({ length: Math.ceil(texts.length / AN_EMBED) }, (_, i) => texts.slice(i * AN_EMBED, (i + 1) * AN_EMBED));
+				const values: number[][] = [];
+				for (let i = 0; i < parts.length; i += AT_ONCE) values.push(...(await Promise.all(parts.slice(i, i + AT_ONCE).map((p) => deps.ai.embed(p)))).flat());
 				await deps.index.save(batch.map((t, i) => ({ id: t.id, kind: t.kind, values: values[i] ?? [] })));
 				await markEmbedded(deps.db, batch.map((t) => t.id), deps.now());
 			} catch (err) {

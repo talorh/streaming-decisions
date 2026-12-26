@@ -155,6 +155,14 @@ describe("judging what's fine for children", () => {
 });
 
 describe("the search index", () => {
+	it("takes a big load in few saves, as the index refuses many small ones", async () => {
+		const { deps, index } = createTestDeps();
+		await keep(deps, Array.from({ length: 1100 }, (_, i) => show(String(i + 1), `Title ${i + 1}`)));
+		await indexTitles(deps);
+		expect(index.saved).toHaveLength(1100);
+		expect(index.saves).toBeLessThanOrEqual(3);
+	});
+
 	it("takes titles that are due, once, and again when a description changes", async () => {
 		const { deps, index } = createTestDeps();
 		await keep(deps, [show("1", "One"), show("2", "Two", { streamingOptions: { au: [option("stan")] } })]);
