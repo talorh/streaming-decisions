@@ -12,7 +12,9 @@ One Worker serves everything (`src/index.ts`), with pages made on the server and
 
 **Filling in the catalogue** (`src/jobs/fill-catalogue.ts`, straight after the refresh): the first load stopped when the month's requests ran out, so this carries on down the lists, most popular first, a page (20 titles) a request. It only spends what's left once every refresh still to come this month has its 24 put aside, and `fill_progress` keeps its place. When every list has ended it does nothing. To see how it's going, look at `fill-catalogue` in `job_runs`.
 
-**The search index** (`src/jobs/index-titles.ts`, every 15 minutes): titles that are new or changed go into Vectorize through bge-m3.
+**The search index** (`src/jobs/index-titles.ts`, every 15 minutes): titles that are new or changed go into Vectorize through bge-m3, by their story alone.
+
+**Fine for children** (`src/jobs/judge-titles.ts`, every 15 minutes): the listings have no classifications and genres can't tell Bluey from South Park, so the AI judges each family or animated title once (`titles.for_kids`). When it isn't sure, the answer is no.
 
 **A suggestion** (`src/features/find/ask-service.ts`):
 
@@ -20,9 +22,9 @@ One Worker serves everything (`src/index.ts`), with pages made on the server and
 2. Code makes the first list (`candidates.ts`): that title and its sequels, what the skills look for, titles close in meaning, and popular ones that fit.
 3. The AI picks from the numbered list (`pick-titles.ts`) with the skills' advice. It can search again, twice at most, by title, person, story or genre.
 
-The **skills** (`skills.ts`) each cover one kind of question: clue, like, family, kids, mood, star, series. Add one there: when it applies, how to choose, and what to look for first. Every search (`searches.ts`) keeps to services that are on, and to family and animation titles when children are mentioned, whatever the AI asks for. Each part can fail and there's still an answer.
+The **skills** (`skills.ts`) each cover one kind of question: clue, like, family, kids, mood, star, series. Add one there: when it applies, how to choose, and what to look for first. Every search (`searches.ts`) keeps to services that are on, and to titles judged fine for them when children are mentioned, whatever the AI asks for. Each part can fail and there's still an answer.
 
-**More like this** (`src/features/title/more-like.ts`): the index's closest stories, titles sharing people, and the series, scored together. No AI call, so the page stays quick.
+**More like this** (`src/features/title/more-like.ts`): the index's closest stories, titles sharing people, and the series, scored together. The AI adds what the title's fans love next, then chooses and groups them (`like-lists.ts`). That's kept for 14 days in `like_lists`, for every service, and each visitor sees their own services' part. At most 300 new lists a day; past that, or without the AI, it's the scored list. The page asks for it after it has loaded (`public/like.js`).
 
 **The AI models** are named in `src/platform/workers-ai.ts`: one that thinks for reading, without thinking for picking, and a backup. `node --no-warnings scripts/ask-eval.mjs` measures them on known jokes, quotes and wishes: run it before changing a model or a prompt.
 

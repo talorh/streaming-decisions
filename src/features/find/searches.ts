@@ -1,5 +1,5 @@
 // The searches the AI can use (skills.ts) and the first list is made with (candidates.ts). Whatever is asked for, only
-// titles on services that are on come back, and only family ones when children are watching: that's decided here, not by
+// titles on services that are on come back, and only ones fine for children when they are watching: that's decided here, not by
 // the AI.
 import type { AppDeps } from "../../app/deps.ts";
 import { searchable } from "../../shared/words.ts";
@@ -7,8 +7,8 @@ import { type Card, listCards, type Wanted } from "../catalogue/catalogue-reposi
 import { personNamed, seriesOf, titlesCalled, titlesWith } from "../catalogue/search-repository.ts";
 import type { Filters } from "./ask-prompts.ts";
 
-/** Children are only ever offered what's listed as one of these, and none of the others. */
-const FOR_KIDS = ["family", "animation"], NOT_FOR_KIDS = ["horror", "war", "crime"];
+/** Never for children, whatever it was judged. */
+const NOT_FOR_KIDS = ["horror", "war", "crime"];
 
 /** Years the AI can be out by. */
 const SAME_ERA = 5;
@@ -16,8 +16,7 @@ const SAME_ERA = 5;
 export type Searches = ReturnType<typeof searchesFor>;
 
 export function searchesFor(deps: AppDeps, f: Filters, services: string[]) {
-	const forKids = f.kids ? FOR_KIDS : undefined;
-	const allowed: Wanted = { services, now: deps.now(), genres: forKids, without: f.kids ? NOT_FOR_KIDS : undefined, limit: 100 };
+	const allowed: Wanted = { services, now: deps.now(), forKids: f.kids, without: f.kids ? NOT_FOR_KIDS : undefined, limit: 100 };
 	/** What's allowed, and fits the rest of what they said. */
 	const fits: Wanted = {
 		...allowed, kind: f.kind ?? undefined, maxMinutes: f.max_minutes ?? undefined, minYear: f.min_year ?? undefined, maxYear: f.max_year ?? undefined,
@@ -54,8 +53,7 @@ export function searchesFor(deps: AppDeps, f: Filters, services: string[]) {
 		},
 		/** The most popular that are any good, in any of these genres. */
 		async popular(genres: string[], most: number): Promise<Card[]> {
-			const found = await listCards(deps.db, { ...fits, genres: genres.length ? genres : forKids, minRating: 60, limit: f.kids ? 100 : most });
-			return (f.kids ? found.filter((t) => t.genres.some((g) => FOR_KIDS.includes(g))) : found).slice(0, most);
+			return listCards(deps.db, { ...fits, genres, minRating: 60, limit: most });
 		},
 	};
 }

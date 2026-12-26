@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { directMatches } from "../../src/features/find/find-service.ts";
+import { saveJudged } from "../../src/features/catalogue/title-repository.ts";
 import { client } from "../helpers/app.ts";
 import { createTestDeps, Rounds } from "../helpers/fakes.ts";
 import { genres, keep, option, show } from "../helpers/titles.ts";
@@ -65,6 +66,17 @@ describe("suggestions", () => {
 		await (await client(deps)).postJson("/api/suggest", { q: "a comedy for the kids" });
 		expect(ai.list).toContain("1. Paddington 2");
 		expect(ai.list).not.toMatch(/Saw|Funny Girl/);
+	});
+
+	it("never offers children a grown up cartoon, or one nobody has judged", async () => {
+		const { deps, ai, index } = createTestDeps();
+		await keep(deps, [show("60", "Blue Pups", { genres: genres("animation") }), show("61", "Rude Town", { genres: genres("animation") }), show("62", "New Cartoon", { genres: genres("animation") })]);
+		await saveJudged(deps.db, ["60", "61"], ["60"]);
+		index.near = ["60", "61", "62"];
+		ai.answers = [{ ...READ, kids: true, similar: ["Rude Town"] }, { picks: [{ n: 1, why: "Yes." }] }];
+		await (await client(deps)).postJson("/api/suggest", { q: "a cartoon for the kids" });
+		expect(ai.list).toContain("1. Blue Pups");
+		expect(ai.list).not.toMatch(/Rude Town|New Cartoon/);
 	});
 
 	it("keeps to family titles for children even when the AI can't read the question", async () => {

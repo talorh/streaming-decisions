@@ -1,0 +1,61 @@
+// "More like this": the AI names what a title's fans love next, those join the closest stories, people and series in the
+// catalogue (more-like.ts), and the AI chooses from them. It's done over every service and kept, so only the first
+// visitor waits, and each sees what's on their own services. Without the AI, it's the scored list.
+import type { AppDeps } from "../../app/deps.ts";
+import { SERVICES } from "../../shared/services.ts";
+import { clip, noDashes, searchable } from "../../shared/words.ts";
+import { type Card, listCards } from "../catalogue/catalogue-repository.ts";
+import { titlesCalled } from "../catalogue/search-repository.ts";
+import type { Title } from "../catalogue/title-repository.ts";
+import { orElse } from "../find/or-else.ts";
+import { countUse } from "../find/usage-repository.ts";
+import { CHOOSE, chosenSchema, describeTitle, listLines, NAME, namedSchema } from "./like-prompts.ts";
+import { type LikeRow, savedRows, saveRows } from "./like-repository.ts";
+import { moreLike } from "./more-like.ts";
+
+export interface LikeCards { heading: string | null; cards: Card[] }
+const EVERY_SERVICE = SERVICES.map((s) => s.id);
+/** New lists a day, whoever asks: what the AI can cost has a ceiling. */
+export const LISTS_A_DAY = 300;
+const SAME_ERA = 3, SCORED = 45, WORDS = 1200, FEWEST_IN_A_ROW = 3;
+
+/** The ones the AI names that are in the catalogue, in its order. */
+async function named(deps: AppDeps, t: Title): Promise<string[]> {
+	const { titles } = namedSchema.parse(await deps.ai.json(NAME, describeTitle(t), WORDS));
+	const found = await titlesCalled(deps.db, titles.map((x) => searchable(x.name)));
+	const off = (x: { year: number | null }, y: { year: number | null }) => (x.year && y.year ? Math.abs(x.year - y.year) : 0);
+	return titles.flatMap((x) => found.filter((f) => f.search === searchable(x.name) && off(f, x) <= SAME_ERA).sort((a, b) => off(a, x) - off(b, x)).slice(0, 1).map((f) => f.id));
+}
+
+async function choose(deps: AppDeps, t: Title): Promise<LikeRow[]> {
+	const [ids, scored] = await Promise.all([orElse("like: naming", named(deps, t), []), moreLike(deps, t, EVERY_SERVICE, SCORED)]);
+	const place = new Map(ids.map((id, i) => [id, i]));
+	const known = (await listCards(deps.db, { services: EVERY_SERVICE, now: deps.now(), forKids: t.forKids, ids, limit: 40 })).sort((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0));
+	const list = [...new Map([...known, ...scored].map((c) => [c.id, c])).values()].filter((c) => c.id !== t.id);
+	if (!list.length) return [];
+	const said = chosenSchema.parse(await deps.ai.json(CHOOSE, `The title: ${describeTitle(t)}\n\nThe list:\n${listLines(list)}`, WORDS));
+	const used = new Set<string>();
+	const take = (numbers: number[]) => numbers.flatMap((n) => { const id = list[n - 1]?.id; if (!id || used.has(id)) return []; used.add(id); return [id]; });
+	return [{ heading: null, ids: take(said.closest) }, ...said.rows.map((r) => ({ heading: clip(noDashes(r.heading), 50), ids: take(r.titles) }))];
+}
+
+/** Their services' part of each row. One left with too few joins the first. */
+async function onTheirs(deps: AppDeps, rows: LikeRow[], services: string[]): Promise<LikeCards[]> {
+	const cards = new Map((await listCards(deps.db, { services, now: deps.now(), ids: rows.flatMap((r) => r.ids), limit: 60 })).map((c) => [c.id, c]));
+	const [first, ...rest] = rows.map((r) => ({ heading: r.heading, cards: r.ids.flatMap((id) => cards.get(id) ?? []) }));
+	if (!first) return [];
+	const full = rest.filter((r) => r.cards.length >= FEWEST_IN_A_ROW), thin = rest.filter((r) => r.cards.length < FEWEST_IN_A_ROW);
+	return [{ heading: null, cards: [...first.cards, ...thin.flatMap((r) => r.cards)] }, ...full].filter((r) => r.cards.length > 0);
+}
+
+export async function likeLists(deps: AppDeps, t: Title, services: string[], from: string): Promise<LikeCards[]> {
+	const scored = async (): Promise<LikeCards[]> => [{ heading: null, cards: await moreLike(deps, t, services) }];
+	let rows = await savedRows(deps.db, t.id, deps.now());
+	if (!rows) {
+		if (!(await deps.askLimit.allows(from)) || (await countUse(deps.db, "like", deps.now())) > LISTS_A_DAY) return scored();
+		rows = await orElse("like: choosing", choose(deps, t), []);
+		if (!rows.length) return scored();
+		await saveRows(deps.db, t.id, rows, deps.now());
+	}
+	return onTheirs(deps, rows, services);
+}

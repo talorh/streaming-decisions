@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { moreLike } from "../../src/features/title/more-like.ts";
 import { requireTitle } from "../../src/features/catalogue/title-repository.ts";
+import { client } from "../helpers/app.ts";
 import { createTestDeps } from "../helpers/fakes.ts";
 import { genres, keep, option, show } from "../helpers/titles.ts";
 
@@ -27,5 +28,39 @@ describe("more like this", () => {
 		await keep(deps, shows());
 		index.down = true;
 		expect((await moreLike(deps, await requireTitle(deps.db, "1", deps.now()), ["netflix"])).map((t) => t.id)).toEqual(["3", "4", "5"]);
+	});
+});
+
+describe("the rows on a title's page", () => {
+	const page = async (deps: Parameters<typeof client>[0], services = "netflix") => (await client(deps, { services })).text("/title/1/like");
+	it("adds what the AI names, keeps its choice and its reasons, and asks only once", async () => {
+		const { deps, ai } = createTestDeps();
+		await keep(deps, [...shows(), show("10", "Fan Favourite", by("Z", "comedy", "family")), show("11", "Fan Favourite", { ...by("Y", "comedy", "family"), releaseYear: 1950 })]);
+		ai.named = { titles: [{ name: "Fan Favourite", year: 2011 }, { name: "Not Here", year: 2000 }, null] };
+		ai.likes = [{ closest: [2, 1, 1, 99], rows: [{ heading: "Kids — on court", titles: [2, 3, 4, 5] }] }];
+		const first = await page(deps);
+		expect(ai.likeAsked[1]).toMatch(/\n1\. Fan Favourite \(film, 2010/);
+		expect(ai.likeAsked[1]).not.toContain("Clown Horror");
+		expect(first).toMatch(/More like this[\s\S]*Hoop Dream 2[\s\S]*Fan Favourite/);
+		expect(await page(deps)).toBe(first);
+		expect(ai.likeAsked).toHaveLength(2);
+		// Someone with another service sees their own part of the same choice.
+		expect(await page(deps, "stan")).toContain("Not On Theirs");
+	});
+
+	it("falls back to the scored row when the AI can't choose, and doesn't keep that", async () => {
+		const { deps, ai } = createTestDeps();
+		await keep(deps, shows());
+		expect(await page(deps)).toMatch(/Hoop Dream 2[\s\S]*Court Kids/);
+		ai.likes = [{ closest: [1], rows: [] }];
+		expect(await page(deps)).not.toContain("Court Kids");
+	});
+
+	it("never puts anything but children's titles beside a child's", async () => {
+		const { deps, ai } = createTestDeps();
+		await keep(deps, shows());
+		ai.named = { titles: [{ name: "Clown Horror", year: 2010 }] };
+		await page(deps);
+		expect(ai.likeAsked.at(-1)).not.toContain("Clown Horror");
 	});
 });

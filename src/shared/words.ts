@@ -7,6 +7,9 @@ export const runtimeWords = (minutes: number): string => (minutes < 60 ? `${minu
 
 export const count = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
 
+/** The AI likes a dash; the site doesn't use them. */
+export const noDashes = (text: string): string => text.replace(/\s+[—–-]\s+|\s*[—–]\s*/g, ", ");
+
 /** The text cut at a word, with an ellipsis, when it's over `max` characters. */
 export function clip(text: string, max: number): string {
 	if (text.length <= max) return text;

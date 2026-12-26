@@ -16,9 +16,18 @@ export class FakeAi {
 	answers: unknown[] = [];
 	asked: Array<{ system: string; question: string }> = [];
 	embedDown = false;
+	/** For More like this: what it names, then each choice it makes. */
+	named: unknown = null;
+	likes: unknown[] = [];
+	likeAsked: string[] = [];
+	/** Which titles are fine for children, by number. */
+	judged: { fine: number[] } | null = null;
 	/** What the picks were made from: the question and its numbered list. */
 	get list() { return this.asked.findLast((a) => a.system.includes('"picks"'))?.question ?? ""; }
 	async json(system: string, question: string) {
+		const like = system.includes('"closest"') ? this.likes.shift() : system.includes('{"titles":') ? this.named : undefined;
+		if (system.includes('"closest"') || system.includes('{"titles":')) { this.likeAsked.push(question); if (!like) throw new Error("Workers AI gave no answer"); return like; }
+		if (system.includes('"fine"')) { if (!this.judged) throw new Error("Workers AI gave no answer"); return this.judged; }
 		this.asked.push({ system, question });
 		const [read, picks, second = read] = this.answers;
 		const reading = !system.includes('"picks"');

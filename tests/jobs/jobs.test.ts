@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import { listCards } from "../../src/features/catalogue/catalogue-repository.ts";
 import { fillCatalogue, MOST_A_NIGHT, spare } from "../../src/jobs/fill-catalogue.ts";
 import { indexTitles } from "../../src/jobs/index-titles.ts";
+import { judgeTitles } from "../../src/jobs/judge-titles.ts";
 import { runJob } from "../../src/jobs/job-runs.ts";
 import { mix, REFRESH_REQUESTS, refreshCatalogue } from "../../src/jobs/refresh-catalogue.ts";
 import { createTestDeps, NOW } from "../helpers/fakes.ts";
-import { keep, option, show } from "../helpers/titles.ts";
+import { genres, keep, option, show } from "../helpers/titles.ts";
 
 const page = (shows: unknown[], changes: unknown[] = [], next: string | null = null) => ({ shows, changes, next });
 const arrived = (showId: string) => ({ showId, service: { id: "netflix" }, streamingOptionType: "subscription", timestamp: NOW.getTime() / 1000 - 3600 });
@@ -137,6 +138,19 @@ describe("filling in the catalogue", () => {
 		films.pages = { [`${OLD_SHOWS} start`]: [page([])], [`${OLD_FILMS} 1250:31249`]: [page([show("1", "Loved")])] };
 		await fillCatalogue(deps);
 		expect(await deps.db.prepare("SELECT rank FROM titles").first("rank")).toBe(5);
+	});
+});
+
+describe("judging what's fine for children", () => {
+	it("asks once about each family or animated title, and again only about a batch that failed", async () => {
+		const { deps, ai } = createTestDeps();
+		await keep(deps, [show("1", "Blue Pups", { genres: genres("animation") }), show("2", "Rude Town", { genres: genres("animation") }), show("3", "Office Drama", { genres: genres("drama") })]);
+		await expect(judgeTitles(deps)).rejects.toThrow("weren't judged");
+		ai.judged = { fine: [1, 99] };
+		expect(await judgeTitles(deps)).toEqual({ judged: 2, fine: 1 });
+		expect(await judgeTitles(deps)).toEqual({ judged: 0, fine: 0 });
+		const { results } = await deps.db.prepare("SELECT for_kids FROM titles ORDER BY id").all();
+		expect(results.map((r) => r["for_kids"])).toEqual([1, 0, null]);
 	});
 });
 

@@ -31,8 +31,8 @@ export async function api(path, json) {
 }
 
 /** One of the site's own pages, as a document to take a piece from. */
-export async function page(path) {
-	const res = await send(path, {}, { timeoutMs: 15000, tries: 2 });
+export async function page(path, how = { timeoutMs: 15000, tries: 2 }) {
+	const res = await send(path, {}, how);
 	if (res.status === 401) checkAgain();
 	if (!res.ok) throw new SiteError(res.status, "That didn't load. Try again.");
 	return new DOMParser().parseFromString(await res.text(), "text/html");

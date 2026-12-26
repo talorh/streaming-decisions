@@ -2,7 +2,7 @@
 // ones; the AI picks from those, with the skills for this kind of question (skills.ts). Each part can fail on its own and there's still an answer from what's left.
 import type { AppDeps } from "../../app/deps.ts";
 import { tooMany } from "../../app/errors.ts";
-import { clip } from "../../shared/words.ts";
+import { clip, noDashes } from "../../shared/words.ts";
 import type { Card } from "../catalogue/catalogue-repository.ts";
 import type { Filters, Picked, PickedGroup } from "./ask-prompts.ts";
 import { candidates } from "./candidates.ts";
@@ -63,8 +63,6 @@ function withMeant(picks: Pick[], meant: Card | null, series: Card[]): Pick[] {
 	const others = picks.filter((p) => p.title.id !== meant.id && !sequels.some((s) => s.title.id === p.title.id)).slice(0, MOST_PICKS - 1 - sequels.length);
 	return [first, ...[...sequels, ...others].sort((a, b) => (b.fit ?? 0) - (a.fit ?? 0))];
 }
-
-const noDashes = (text: string) => text.replace(/\s*[—–]\s*/g, ", ");
 
 /** The best match first. Only numbers on the list count, each once, and only ones that match at least half of what was said. */
 function chosen(said: Picked[], titles: Card[]): Pick[] {

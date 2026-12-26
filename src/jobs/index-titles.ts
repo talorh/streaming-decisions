@@ -3,10 +3,11 @@ import type { AppDeps } from "../app/deps.ts";
 import { type DueTitle, markEmbedded, titlesDue } from "../features/catalogue/title-repository.ts";
 import { genreName } from "../shared/genres.ts";
 
-const A_BATCH = 50, A_RUN = 4000, AT_ONCE = 4;
+const A_BATCH = 50, A_RUN = 8000, AT_ONCE = 4;
 
+/** The story alone: with its name, "Paddington 2" is close to every other sequel. Names and people are looked up as such. */
 export const describe = (t: DueTitle): string =>
-	`${t.name}${t.year ? ` (${t.year})` : ""}, ${t.kind === "movie" ? "film" : "TV series"}. ${t.genres.map(genreName).join(", ")}. ${t.overview} With ${t.cast.slice(0, 4).join(", ")}.`;
+	`${t.kind === "movie" ? "Film" : "TV series"}. ${t.genres.map(genreName).join(", ")}. ${t.overview || t.name}`;
 
 export async function indexTitles(deps: AppDeps): Promise<Record<string, unknown>> {
 	const due = await titlesDue(deps.db, A_RUN);
