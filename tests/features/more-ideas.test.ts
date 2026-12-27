@@ -9,13 +9,13 @@ const NAMES = ["Fairway", "Pins", "Dodge", "Big Whistle", "Hoop Dream", "Clown",
 const catalogue = () => NAMES.map((name, i) => show(String(i + 1), name, alone(String(i + 1))));
 type Made = Awaited<ReturnType<typeof setUp>>;
 /** The AI picking these from the list it's given. */
-const picks = (ai: Made["ai"], ...names: string[]) => () => ({ picks: names.map((name) => ({ n: Number(ai.list.match(new RegExp(`(\\d+)\\. ${name} \\(`))?.[1]), fit: 95, why: "Good." })) });
+const picks = (ai: Made["ai"], ...names: string[]) => () => ({ picks: names.map((name) => ({ title: Number(ai.list.match(new RegExp(`(\\d+)\\. ${name} \\(`))?.[1]), fit: 95, why: "Good." })) });
 const setUp = async (more: ReturnType<typeof show>[] = []) => {
 	const made = createTestDeps();
 	await keep(made.deps, [...catalogue(), ...more]);
 	made.index.near = ["1"];
 	made.ai.suited = NAMES;
-	made.ai.answers = [READ, () => ({ picks: [{ n: Number(made.ai.list.match(/(\d+)\. Fairway \(/)?.[1]), fit: 95, why: "Good." }] })];
+	made.ai.answers = [READ, () => ({ picks: [{ title: Number(made.ai.list.match(/(\d+)\. Fairway \(/)?.[1]), fit: 95, why: "Good." }] })];
 	return made;
 };
 const ask = async (deps: Made["deps"], services = "netflix") => ((await (await (await client(deps, { services })).postJson("/api/suggest", { q: "golf movie comedy" })).json()) as { data: { html: string } }).data.html;
@@ -74,7 +74,15 @@ describe("other ideas", () => {
 		expect(ai.likeAsked).toHaveLength(0);
 	});
 
-	it("still have two rows when the AI names and arranges nothing", async () => {
+	it("show a name once, though it's a film and a series", async () => {
+		const { deps, ai } = await setUp([show("60", "Pins", { ...alone("60"), showType: "series" }), show("61", "Fairway", { ...alone("61"), showType: "series" })]);
+		ai.ideas = () => ({ rows: [{ heading: "Silly sports teams", titles: Array.from({ length: 40 }, (_, i) => i + 1) }] });
+		const [first] = rows(await ask(deps));
+		expect(first?.filter((id) => id === "2" || id === "60")).toHaveLength(1);
+		expect(first).not.toContain("61");
+	});
+
+	it("are still there when the AI names and arranges nothing", async () => {
 		const { deps, ai } = await setUp();
 		ai.suited = [];
 		ai.answers = [{ ...READ, similar: ["Fairway"] }, picks(ai, "Fairway")];

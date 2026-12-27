@@ -1,7 +1,7 @@
 // Measures Find from end to end (src/features/find/ask-service.ts): the site's own code, prompts and models over a copy of
 // the live catalogue (scripts/copy-catalogue.mjs) and the live search index, so nothing is spent of the site's limits.
 // It checks what's certain (find-questions.mjs). Read the rows yourself with --show: no model marks them well enough.
-//   node --no-warnings scripts/find-eval.mjs [<words in the question>] [--times 3] [--show]
+//   node --no-warnings scripts/find-eval.mjs [<words in the question, or a|few>] [--times 3] [--show]
 import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
@@ -51,7 +51,7 @@ function problems(s, want) {
 	return out;
 }
 
-const work = QUESTIONS.filter(([q]) => !word || q.toLowerCase().includes(word.toLowerCase())).flatMap((x) => Array.from({ length: times }, () => x));
+const work = QUESTIONS.filter(([q]) => !word || new RegExp(word, "i").test(q)).flatMap((x) => Array.from({ length: times }, () => x));
 const quiet = { error: console.error, warn: console.warn, log: console.log }, noise = [];
 console.error = console.warn = (m) => noise.push(m);
 console.log = (m) => { if (!String(m).startsWith("{")) quiet.log(m); };

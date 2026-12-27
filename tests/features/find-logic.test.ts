@@ -26,7 +26,7 @@ describe("who's watching", () => {
 	it("a film about children isn't one for children, unless the AI says they're watching", async () => {
 		const { deps, ai } = createTestDeps();
 		await keep(deps, [show("1", "Clown In The Sewer", { genres: genres("horror") })]);
-		ai.answers = [means("Clown In The Sewer"), { picks: [{ n: 1, fit: 95, why: "That one." }] }];
+		ai.answers = [means("Clown In The Sewer"), { picks: [{ title: 1, fit: 95, why: "That one." }] }];
 		expect(await ask(deps, "kids fight a clown in the sewer")).toContain("/title/1");
 		ai.asked = [];
 		ai.answers = [{ ...means("Clown In The Sewer"), kids: true }, { picks: [] }];
@@ -67,7 +67,7 @@ describe("the order and the reasons", () => {
 		const { deps, ai } = createTestDeps();
 		await keep(deps, [show("1", "Swing"), show("2", "Swing 2"), show("3", "Closer Still", { cast: ["Another"], directors: ["Else"] })]);
 		const list = (id: string) => Number(ai.list.match(new RegExp(`(\\d+)\\. ${id}`))?.[1]);
-		ai.answers = [{ ...means("Swing"), similar: ["Closer Still"] }, { picks: [{ n: 3, fit: 88, why: "Close." }, { n: 1, fit: 55, why: "Hmm." }] }];
+		ai.answers = [{ ...means("Swing"), similar: ["Closer Still"] }, { picks: [{ title: 3, fit: 88, why: "Close." }, { title: 1, fit: 55, why: "Hmm." }] }];
 		const page = await ask(deps, "the one with the swing");
 		expect(list("Closer Still")).toBe(3);
 		expect([...page.matchAll(/title\/(\d)"/g)].map((m) => m[1])).toEqual(["1", "3", "2"]);
@@ -77,12 +77,12 @@ describe("the order and the reasons", () => {
 	it("leaves the same star's other films to the rows below when it knows the one that's quoted", async () => {
 		const { deps, ai } = createTestDeps();
 		await keep(deps, [show("1", "Swing"), show("2", "School Days")]);
-		ai.answers = [{ ...means("Swing"), similar: ["School Days"] }, { picks: [{ n: 1, fit: 95, why: "That one." }, { n: 2, fit: 80, why: "Same star." }] }];
+		ai.answers = [{ ...means("Swing"), similar: ["School Days"] }, { picks: [{ title: 1, fit: 95, why: "That one." }, { title: 2, fit: 80, why: "Same star." }] }];
 		const page = await ask(deps, "a line from it");
 		expect([...page.matchAll(/class="pick" href="\/title\/(\d)"/g)].map((m) => m[1])).toEqual(["1"]);
 		// One reading is enough when the picks agree with it.
 		ai.asked = [];
-		ai.answers = [{ ...means("Swing"), similar: ["School Days"] }, { picks: [{ n: 1, fit: 95, why: "That one." }, { n: 2, fit: 80, why: "Same star." }] }, READ];
+		ai.answers = [{ ...means("Swing"), similar: ["School Days"] }, { picks: [{ title: 1, fit: 95, why: "That one." }, { title: 2, fit: 80, why: "Same star." }] }, READ];
 		expect(await ask(deps, "a line from it")).not.toContain('class="pick" href="/title/2"');
 	});
 
@@ -97,7 +97,7 @@ describe("the order and the reasons", () => {
 	it("doesn't say a series is missing when its films are the matches", async () => {
 		const { deps, ai } = createTestDeps();
 		await keep(deps, [show("1", "Harry Potter and the Stone")]);
-		ai.answers = [{ ...means("Harry Potter"), similar: ["Harry Potter and the Stone"] }, { picks: [{ n: 1, fit: 95, why: "That one." }] }];
+		ai.answers = [{ ...means("Harry Potter"), similar: ["Harry Potter and the Stone"] }, { picks: [{ title: 1, fit: 95, why: "That one." }] }];
 		const page = await ask(deps, "yer a wizard");
 		expect(page).toContain("/title/1");
 		expect(page).not.toContain("That sounds like");
@@ -106,7 +106,7 @@ describe("the order and the reasons", () => {
 	it("still says the first film is missing when a sequel is the match", async () => {
 		const { deps, ai } = createTestDeps();
 		await keep(deps, [show("2", "Trapped II", { releaseYear: 2005 })]);
-		ai.answers = [{ ...means("Trapped", 2004), similar: ["Trapped II"] }, { picks: [{ n: 1, fit: 60, why: "Close." }] }];
+		ai.answers = [{ ...means("Trapped", 2004), similar: ["Trapped II"] }, { picks: [{ title: 1, fit: 60, why: "Close." }] }];
 		expect(await ask(deps, "wakes up chained in a bathroom")).toContain("we can't find it on your services");
 	});
 
@@ -114,7 +114,7 @@ describe("the order and the reasons", () => {
 		const { deps, ai } = createTestDeps();
 		await keep(deps, ["Boxer", "Boxer II", "Boxer III", "Boxer IV"].map((n, i) => show(String(i + 1), n, { releaseYear: 1980 + i })));
 		const number = (name: string) => Number(ai.list.match(new RegExp(`(\\d+)\\. ${name} \\(`))?.[1]);
-		ai.answers = [means("Boxer IV", 1983), () => ({ picks: [{ n: number("Boxer IV"), fit: 98, why: "That one." }, { n: number("Boxer III"), fit: 85, why: "The one before." }] })];
+		ai.answers = [means("Boxer IV", 1983), () => ({ picks: [{ title: number("Boxer IV"), fit: 98, why: "That one." }, { title: number("Boxer III"), fit: 85, why: "The one before." }] })];
 		const page = await ask(deps, "fights the russian");
 		expect([...page.matchAll(/class="pick" href="\/title\/(\d)"/g)].map((m) => m[1]).slice(0, 2)).toEqual(["4", "3"]);
 	});
@@ -129,7 +129,7 @@ describe("the order and the reasons", () => {
 	it("leaves out the title they want more like", async () => {
 		const { deps, ai } = createTestDeps();
 		await keep(deps, [show("1", "Swing"), show("2", "Swing 2")]);
-		ai.answers = [{ ...READ, like: { name: "Swing", year: null }, similar: ["Swing"] }, { picks: [{ n: 1, fit: 90, why: "Same again." }] }];
+		ai.answers = [{ ...READ, like: { name: "Swing", year: null }, similar: ["Swing"] }, { picks: [{ title: 1, fit: 90, why: "Same again." }] }];
 		await ask(deps, "something like Swing");
 		expect(ai.list).toContain("1. Swing 2");
 		expect(ai.list).not.toMatch(/\d\. Swing \(/);
@@ -141,7 +141,7 @@ describe("the order and the reasons", () => {
 		const again = { look: [{ genre: "comedy" }] };
 		ai.answers = [READ, new Rounds([again, again, again])];
 		expect(await ask(deps, "a laugh")).toContain("/title/1");
-		ai.answers = [READ, { picks: [{ n: "?" }, { n: 1, fit: 90, why: "Good fun." }] }];
+		ai.answers = [READ, { picks: [{ title: "?" }, { title: 1, fit: 90, why: "Good fun." }] }];
 		expect(await ask(deps, "a laugh")).toContain("Good fun.");
 	});
 });
@@ -161,7 +161,7 @@ describe("a series stays together", () => {
 	const other = { cast: ["Another"], directors: ["Else"] };
 	const asks = async (deps: Parameters<typeof client>[0], q: string, services = "netflix") => ((await (await (await client(deps, { services })).postJson("/api/suggest", { q })).json()) as { data: { html: string } }).data.html;
 	const shown = (page: string) => [...page.matchAll(/class="pick" href="\/title\/(\d+)"/g)].map((m) => m[1]);
-	const picking = (list: () => string, wanted: Array<[string, number]>) => ({ picks: wanted.map(([name, fit]) => ({ n: Number(list().match(new RegExp(`(\\d+)\\. ${name} \\(`))?.[1]), fit, why: "Good." })) });
+	const picking = (list: () => string, wanted: Array<[string, number]>) => ({ picks: wanted.map(([name, fit]) => ({ title: Number(list().match(new RegExp(`(\\d+)\\. ${name} \\(`))?.[1]), fit, why: "Good." })) });
 
 	it("adds the first film when the AI only picks the second, but not one it scored low or one the question rules out", async () => {
 		const { deps, ai } = createTestDeps();

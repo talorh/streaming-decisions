@@ -2,8 +2,9 @@
 // What it finds joins the same numbered list, so it still can't offer a title that isn't there.
 import type { AppDeps } from "../../app/deps.ts";
 import { genreName, isGenre } from "../../shared/genres.ts";
+import { onTheList } from "../../shared/on-the-list.ts";
 import type { Card } from "../catalogue/catalogue-repository.ts";
-import { listLines, type Look, type Picked, PICK, pickSchema } from "./ask-prompts.ts";
+import { listLines, type Look, PICK, pickSchema } from "./ask-prompts.ts";
 import type { OrElse } from "./or-else.ts";
 import type { Searches } from "./searches.ts";
 
@@ -21,7 +22,9 @@ export async function look(search: Searches, l: Look): Promise<{ what: string; f
 	return { what: "nothing it could look for", found: [] };
 }
 
-/** `began`: when the family asked; a slow start leaves no time to search more. The picks, by their number in `titles`: the list as it ended up. */
+export interface Picked { title: Card; fit: number; why: string }
+
+/** `began`: when the family asked; a slow start leaves no time to search more. `titles`: the list as it ended up. */
 export async function pickTitles(deps: AppDeps, search: Searches, asked: string, start: Card[], began: number, orElse: OrElse): Promise<{ picks: Picked[]; titles: Card[] }> {
 	let titles = start;
 	const searched: string[] = [];
@@ -29,7 +32,7 @@ export async function pickTitles(deps: AppDeps, search: Searches, asked: string,
 		const last = round === ROUNDS || deps.now().getTime() - began > SEARCH_UNTIL_MS;
 		const said = pickSchema.parse(await deps.ai.json(PICK, [asked, searched.length ? `\nYour searches:\n${searched.join("\n")}` : "", last ? "\nNo more searching: pick now." : "", `\nThe list:\n${listLines(titles) || "(empty)"}`].join("\n"), WORDS));
 		if (last && said.look.length) throw new Error("The AI kept searching and never picked");
-		if (last || !said.look.length) return { picks: said.picks, titles };
+		if (last || !said.look.length) return { picks: said.picks.flatMap(({ title, fit, why }) => { const t = onTheList(titles, title); return t ? [{ title: t, fit, why }] : []; }), titles };
 		const done = await Promise.all(said.look.slice(0, LOOKS).map((l) => orElse("search", look(search, l), { what: "a search that failed", found: [] })));
 		titles = once([...titles, ...done.flatMap((d) => d.found)]);
 		for (const d of done) searched.push(`${d.what}: ${d.found.length ? `numbers ${d.found.map((t) => titles.findIndex((x) => x.id === t.id) + 1).join(", ")}` : "none on their services"}`);

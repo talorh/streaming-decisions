@@ -18,14 +18,16 @@ export interface Group { heading: string; titles: Card[] }
 interface Around { picks: Pick[]; about: Card | null; known: Card[]; liked: Card | null; services: string[]; passId: string }
 
 const MOST = 3, ENOUGH = 2, IN_A_GROUP = 8, FEWEST = 3, STRONG = 70, FROM = 40;
+/** Without the AI to vouch for it, a title has to be well liked. */
+const LIKED = 60;
 
-/** Without anything in `above` or an earlier group, or a group left with too few. */
-function grouped(from: Idea[], above: string[]): Group[] {
-	const shown = new Set(above), groups: Group[] = [];
+/** Without anything in `above` or an earlier group, by name as a film and its series look the same, or a group left with too few. */
+function grouped(from: Idea[], above: Card[]): Group[] {
+	const shown = new Set(above.map((t) => searchable(t.name))), groups: Group[] = [];
 	for (const g of from) {
-		const fresh = g.titles.filter((t, i, all) => !shown.has(t.id) && all.findIndex((x) => x.id === t.id) === i).slice(0, IN_A_GROUP);
+		const fresh = g.titles.filter((t, i, all) => !shown.has(searchable(t.name)) && all.findIndex((x) => searchable(x.name) === searchable(t.name)) === i).slice(0, IN_A_GROUP);
 		if (fresh.length < FEWEST || groups.length === MOST) continue;
-		for (const t of fresh) shown.add(t.id);
+		for (const t of fresh) shown.add(searchable(t.name));
 		groups.push({ heading: clip(noDashes(g.heading), 60), titles: fresh });
 	}
 	return groups;
@@ -51,12 +53,12 @@ async function likeBest(deps: AppDeps, search: Searches, best: Card, services: s
 async function nearBest(deps: AppDeps, search: Searches, best: Card, services: string[]): Promise<Idea[]> {
 	const [like, sort] = [await moreLike(deps, await requireTitle(deps.db, best.id, deps.now()), services), best.genres[0]];
 	const rated = sort ? (await search.popular([sort], FROM)).filter((t) => t.kind === best.kind).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)) : [];
-	return [{ heading: `Close to ${best.name}`, titles: await search.fitting(like.map((c) => c.id)) }, ...(sort ? [{ heading: `Highly rated: ${genreName(sort).toLowerCase()}`, titles: rated }] : [])];
+	return [{ heading: `Close to ${best.name}`, titles: await search.fitting(like.filter((c) => (c.rating ?? 0) >= LIKED).map((c) => c.id)) }, ...(sort ? [{ heading: `Highly rated: ${genreName(sort).toLowerCase()}`, titles: rated }] : [])];
 }
 
 export async function otherIdeas(deps: AppDeps, search: Searches, ideas: Arranged, around: Around): Promise<Group[]> {
 	const { picks, known, liked, services, passId } = around;
-	const above = [...picks.map((p) => p.title.id), ...(liked ? [liked.id] : [])], best = picks[0]?.title;
+	const above = [...picks.map((p) => p.title), ...(liked ? [liked] : [])], best = picks[0]?.title;
 	const all = await orElse("star", withStar(search, ideas, around), ideas.rows);
 	// What the AI named for the question and didn't put in a row still suits it.
 	const rest = grouped(all, above).length < ENOUGH ? [...all, { heading: "More along those lines", titles: known }] : all;

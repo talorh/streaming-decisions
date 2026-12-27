@@ -34,7 +34,7 @@ export const SCENARIOS = [
 	} },
 	{ name: "describing something gets picks with reasons", async run({ page, base, site }) {
 		site.index.near = ["1", "2"];
-		site.ai.answers = [{ kind: "movie" }, { picks: [{ n: 2, fit: 95, why: "Silly from start to finish." }] }];
+		site.ai.answers = [{ kind: "movie" }, { picks: [{ title: 2, fit: 95, why: "Silly from start to finish." }] }];
 		site.ai.ideas = () => ({ rows: [{ heading: "More easy laughs", titles: [2, 3, 4, 5] }] });
 		await page.goto(base);
 		await page.locator("#q").fill("something funny for tonight");
@@ -48,7 +48,7 @@ export const SCENARIOS = [
 	} },
 	{ name: "going back to suggestions shows them again without asking again", async run({ page, base, site }) {
 		site.index.near = ["1", "2"];
-		site.ai.answers = [{ kind: "movie" }, { picks: [{ n: 1, fit: 95, why: "Silly from start to finish." }] }];
+		site.ai.answers = [{ kind: "movie" }, { picks: [{ title: 1, fit: 95, why: "Silly from start to finish." }] }];
 		await page.goto(`${base}/find?q=something+funny+for+tonight`);
 		await page.locator(".pick").click();
 		await page.waitForURL("**/title/*");
@@ -59,7 +59,7 @@ export const SCENARIOS = [
 	} },
 	{ name: "the box takes a long description, in lines, and grows with it", async run({ page, base, site }) {
 		site.index.near = ["1"];
-		site.ai.answers = [{ kind: "movie" }, { picks: [{ n: 1, why: "Everyone will like it." }] }];
+		site.ai.answers = [{ kind: "movie" }, { picks: [{ title: 1, why: "Everyone will like it." }] }];
 		await page.goto(`${base}/find`);
 		const box = page.locator("#q"), height = () => box.evaluate((e) => e.offsetHeight), before = await height();
 		assert.ok(before >= 130, `only ${before}px tall`);

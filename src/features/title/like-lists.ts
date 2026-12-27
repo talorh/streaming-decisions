@@ -2,6 +2,7 @@
 // catalogue (more-like.ts), and the AI chooses from them. It's done over every service and kept, so only the first
 // visitor waits, and each sees what's on their own services. Without the AI, it's the scored list.
 import type { AppDeps } from "../../app/deps.ts";
+import { onTheList } from "../../shared/on-the-list.ts";
 import { SERVICES } from "../../shared/services.ts";
 import { clip, noDashes, searchable } from "../../shared/words.ts";
 import { type Card, listCards } from "../catalogue/catalogue-repository.ts";
@@ -33,13 +34,13 @@ async function named(deps: AppDeps, t: Title): Promise<string[]> {
 
 /** The rows without the ones a second look says don't belong. The first always keeps something. */
 async function checked(deps: AppDeps, t: Title, rows: LikeRow[], list: Card[]): Promise<LikeRow[]> {
-	const byId = new Map(list.map((c) => [c.id, c])), order = rows.flatMap((r) => r.ids);
+	const byId = new Map(list.map((c) => [c.id, c])), order = rows.flatMap((r) => r.ids.flatMap((id) => byId.get(id) ?? []));
 	const lines = rows.map((r, i) => {
 		const before = rows.slice(0, i).reduce((n, x) => n + x.ids.length, 0);
 		return `Row: ${r.heading ?? "More like this"}\n${listLines(r.ids.flatMap((id) => byId.get(id) ?? []), before)}`;
 	}).join("\n\n");
 	const { drop } = await orElse("like: checking", deps.ai.json(CHECK, `The title: ${describeTitle(t)}\n\n${lines}`, WORDS, { second: true }).then((x) => checkedSchema.parse(x)), { drop: [] });
-	const out = new Set(drop.map((d) => order[d - 1]));
+	const out = new Set(drop.map((d) => onTheList(order, d)?.id));
 	return rows.map((r, i) => { const ids = r.ids.filter((id) => !out.has(id)); return { ...r, ids: i === 0 && !ids.length ? r.ids : ids }; });
 }
 
@@ -63,7 +64,7 @@ async function choose(deps: AppDeps, t: Title): Promise<LikeRow[]> {
 	// Rows about people are made from the cast lists instead.
 	const people = [...t.cast, ...t.directors].map(searchable), aboutSomeone = (heading: string) => people.some((p) => searchable(heading).includes(p));
 	const used = new Set<string>();
-	const take = (numbers: number[]) => numbers.flatMap((n) => { const id = list[n - 1]?.id; if (!id || used.has(id)) return []; used.add(id); return [id]; });
+	const take = (said: unknown[]) => said.flatMap((x) => { const id = onTheList(list, x)?.id; if (!id || used.has(id)) return []; used.add(id); return [id]; });
 	const [closest, ...rows] = await checked(deps, t, [{ heading: null, ids: take(said.closest) }, ...said.rows.filter((r) => !aboutSomeone(r.heading)).map((r) => ({ heading: clip(noDashes(r.heading), 50), ids: take(r.titles) }))], list);
 	// An empty first row would be kept for a fortnight.
 	return closest?.ids.length ? [closest, ...(await starRow(deps, t, said.star, new Set([closest, ...rows].flatMap((r) => r.ids)))), ...rows] : [];

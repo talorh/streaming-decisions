@@ -5,12 +5,12 @@ import { tooMany } from "../../app/errors.ts";
 import { clip, noDashes, searchable } from "../../shared/words.ts";
 import type { Card } from "../catalogue/catalogue-repository.ts";
 import { seriesNames } from "../catalogue/search-repository.ts";
-import type { Filters, Picked } from "./ask-prompts.ts";
+import type { Filters } from "./ask-prompts.ts";
 import { candidates } from "./candidates.ts";
 import { childrenWatching } from "./children.ts";
 import { type Group, otherIdeas } from "./idea-groups.ts";
 import { arrange, nameIdeas } from "./more-ideas.ts";
-import { pickTitles } from "./pick-titles.ts";
+import { type Picked, pickTitles } from "./pick-titles.ts";
 import { orElse } from "./or-else.ts";
 import { readQuestion } from "./read-question.ts";
 import { searchesFor } from "./searches.ts";
@@ -57,11 +57,11 @@ export async function suggest(deps: AppDeps, question: string, services: string[
 		meant ? `They may mean number 1, ${meant.name}. If its story fits what they said, it scores highest. If another on the list fits every detail better, score that higher.` : ""].filter(Boolean).join("\n");
 	const said = await orElse("pick", pickTitles(deps, search, asked, start, began, orElse), null);
 	if (said) {
-		const matches = chosen(said.picks, said.titles);
+		const matches = chosen(said.picks);
 		// One reading is enough when the picks agree with it.
 		const agreed = read.sure || matches.some((p) => p.title.id === meant?.id && (p.fit ?? 0) >= MEANT_FIT);
 		const own = withMeant(matches, agreed ? meant : null, series);
-		const leave = new Set([...said.picks.filter((p) => p.fit < WORST_FIT).flatMap((p) => said.titles[p.n - 1]?.id ?? []), ...(liked ? [liked.id] : [])]);
+		const leave = new Set([...said.picks.filter((p) => p.fit < WORST_FIT).map((p) => p.title.id), ...(liked ? [liked.id] : [])]);
 		const picks = await orElse("series", withSeries(search, own, leave, MOST_PICKS), own), seen = [...picks.map((p) => p.title), ...(liked ? [liked] : [])], named = await known;
 		const [off, ideas] = await Promise.all([orElse("switched off", switchedOff(deps, filters, services, picks, leave), []), orElse("ideas", arrange(deps, question, filters, seen, named, said.titles), { rows: [], star: null })]);
 		const more = await otherIdeas(deps, search, ideas, { picks, about: meant ?? liked, known: named, liked, services, passId });
@@ -86,14 +86,13 @@ function withMeant(picks: Pick[], meant: Card | null, series: Card[]): Pick[] {
 	return [first, ...[...sequels, ...others].sort((a, b) => (b.fit ?? 0) - (a.fit ?? 0))];
 }
 
-/** The best match first. Only numbers on the list count, each once, and only ones that match at least half of what was said. */
-function chosen(said: Picked[], titles: Card[]): Pick[] {
+/** The best match first, each once, and only ones that match at least half of what was said. */
+function chosen(said: Picked[]): Pick[] {
 	const picks = new Map<string, Pick>();
 	// Half a match is only worth showing when there's nothing better.
-	const least = said.some((p) => titles[p.n - 1] && p.fit >= GOOD_FIT) ? GOOD_FIT : WORST_FIT;
-	for (const { n, why, fit } of [...said].sort((a, b) => b.fit - a.fit)) {
-		const title = titles[n - 1];
-		if (title && fit >= least && !picks.has(title.id) && picks.size < MOST_PICKS) picks.set(title.id, { title, why: clip(noDashes(why), 220), fit });
+	const least = said.some((p) => p.fit >= GOOD_FIT) ? GOOD_FIT : WORST_FIT;
+	for (const { title, why, fit } of [...said].sort((a, b) => b.fit - a.fit)) {
+		if (fit >= least && !picks.has(title.id) && picks.size < MOST_PICKS) picks.set(title.id, { title, why: clip(noDashes(why), 220), fit });
 	}
 	return [...picks.values()];
 }
