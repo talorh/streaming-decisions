@@ -6,7 +6,7 @@ import { clip, noDashes, searchable } from "../../shared/words.ts";
 import type { Card } from "../catalogue/catalogue-repository.ts";
 import { requireTitle } from "../catalogue/title-repository.ts";
 import { chosenLists, STAR_ROW } from "../title/like-lists.ts";
-import { moreLike } from "../title/more-like.ts";
+import { moreLike, overlap } from "../title/more-like.ts";
 import type { Pick } from "./ask-service.ts";
 import { type Arranged, type Idea, starRow } from "./more-ideas.ts";
 import { orElse } from "./or-else.ts";
@@ -15,11 +15,11 @@ import type { Searches } from "./searches.ts";
 /** Others they might like, and what connects them to the question. */
 export interface Group { heading: string; titles: Card[] }
 /** `about`: the title they mean, or want others like. */
-interface Around { picks: Pick[]; about: Card | null; known: Card[]; liked: Card | null; services: string[]; passId: string }
+interface Around { picks: Pick[]; about: Card | null; known: Card[]; liked: Card | null; services: string[]; home: string }
 
 const MOST = 3, ENOUGH = 2, IN_A_GROUP = 8, FEWEST = 3, STRONG = 70, FROM = 40;
 /** Without the AI to vouch for it, a title has to be well liked. */
-const LIKED = 60;
+const LIKED = 60, SAME_SORT = 0.5;
 
 /** Without anything in `above` or an earlier group, by name as a film and its series look the same, or a group left with too few. */
 function grouped(from: Idea[], above: Card[]): Group[] {
@@ -44,20 +44,20 @@ async function withStar(search: Searches, { rows, star }: Arranged, { picks, abo
 }
 
 /** The best match's "More like this", kept to what fits the rest of what they said. Its star is only the reason when withStar says so. */
-async function likeBest(deps: AppDeps, search: Searches, best: Card, services: string[], passId: string): Promise<Idea[]> {
-	const rows = (await chosenLists(deps, await requireTitle(deps.db, best.id, deps.now()), services, passId)) ?? [];
+async function likeBest(deps: AppDeps, search: Searches, best: Card, services: string[], home: string): Promise<Idea[]> {
+	const rows = (await chosenLists(deps, await requireTitle(deps.db, best.id, deps.now()), services, home)) ?? [];
 	return Promise.all(rows.filter((r) => !r.heading?.startsWith(STAR_ROW)).map(async (r) => ({ heading: r.heading ?? `More like ${best.name}`, titles: await search.fitting(r.cards.map((c) => c.id)) })));
 }
 
 /** What the catalogue itself says is like the best match, and what people rate highly of its sort. */
 async function nearBest(deps: AppDeps, search: Searches, best: Card, services: string[]): Promise<Idea[]> {
 	const [like, sort] = [await moreLike(deps, await requireTitle(deps.db, best.id, deps.now()), services), best.genres[0]];
-	const rated = sort ? (await search.popular([sort], FROM)).filter((t) => t.kind === best.kind).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)) : [];
-	return [{ heading: `Close to ${best.name}`, titles: await search.fitting(like.filter((c) => (c.rating ?? 0) >= LIKED).map((c) => c.id)) }, ...(sort ? [{ heading: `Highly rated: ${genreName(sort).toLowerCase()}`, titles: rated }] : [])];
+	const rated = sort ? (await search.popular([sort], FROM)).filter((t) => t.kind === best.kind && overlap(best.genres, t.genres) >= SAME_SORT).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)) : [];
+	return [{ heading: `Close to ${best.name}`, titles: await search.fitting(like.filter((c) => (c.rating ?? 0) >= LIKED && overlap(best.genres, c.genres) >= SAME_SORT).map((c) => c.id)) }, ...(sort ? [{ heading: `Highly rated: ${genreName(sort).toLowerCase()}`, titles: rated }] : [])];
 }
 
 export async function otherIdeas(deps: AppDeps, search: Searches, ideas: Arranged, around: Around): Promise<Group[]> {
-	const { picks, known, liked, services, passId } = around;
+	const { picks, known, liked, services, home } = around;
 	const above = [...picks.map((p) => p.title), ...(liked ? [liked] : [])], best = picks[0]?.title;
 	const all = await orElse("star", withStar(search, ideas, around), ideas.rows);
 	// What the AI named for the question and didn't put in a row still suits it.
@@ -65,7 +65,7 @@ export async function otherIdeas(deps: AppDeps, search: Searches, ideas: Arrange
 	const groups = grouped(rest, above);
 	if (groups.length >= ENOUGH || !best) return groups;
 	const names = new Set(rest.map((i) => i.heading));
-	const more = [...rest, ...(await orElse("like best", likeBest(deps, search, best, services, passId), [])).filter((l) => !names.has(l.heading))];
+	const more = [...rest, ...(await orElse("like best", likeBest(deps, search, best, services, home), [])).filter((l) => !names.has(l.heading))];
 	const enough = grouped(more, above);
 	// The last resort needs no AI, so there's always something under the matches.
 	return enough.length >= ENOUGH ? enough : grouped([...more, ...(await orElse("near best", nearBest(deps, search, best, services), []))], above);

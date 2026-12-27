@@ -4,18 +4,16 @@
 //   --count: says what's there and stops. --first: one batch only, to see that it works.
 //   --extra: only the all-time lists, basketball and .data/extra.ndjson (titles looked up one at a time).
 import { execFile } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { promisify } from "node:util";
 import { arrivalWrite, hotWrites, titleWrites } from "../src/features/catalogue/catalogue-writes.ts";
 import { toArrivals, toTitle } from "../src/features/catalogue/from-api.ts";
 import { mix } from "../src/jobs/refresh-catalogue.ts";
 
-/** The one release that takes a batch from a file ("@file"): 1.4.0 doesn't, and a batch is too long for a command
- * line. It's run from outside the project, as cf hands over to the version the project it's in has. */
-const CF = "cf@1.0.0-rc.1";
-const A_BATCH = 150, AT_ONCE = 6;
+const CF = resolve("node_modules/.bin/cf"), AT_ONCE = 6;
+/** Bytes in one batch: cf takes it on the command line, where Linux allows 128 KB for one value. */
+const MOST = 120_000;
 const run = promisify(execFile), env = { ...process.env, CLOUDFLARE_ACCOUNT_ID: "aedc13c6c38a9b3b87360001281eadd0" };
 /** Each list's place in popularity: how far apart its titles are spread, so the lists fold into one order. */
 const SPREAD = { "movie-2020s": 2, "series-2020s": 2, "movie-2005s": 3, "series-older": 3, "movie-older": 5, "free-movie": 14, "free-series": 10, "extra": 40, "alltime-movie": 3, "alltime-series": 3, "basketball": 40 };
@@ -41,22 +39,23 @@ const all = [...titles.values()].filter((t) => t.offers.length > 0);
 console.log(`load-catalogue: ${all.length} titles (${all.filter((t) => t.kind === "movie").length} films), ${arrivals.length} arrivals, ${unread} couldn't be read`);
 if (process.argv.includes("--count")) process.exit(0);
 
-const dir = mkdtempSync(join(tmpdir(), "decisions-"));
-const now = new Date().toISOString();
-let files = 0;
-async function write(d1, writes) {
-	const file = join(dir, `${files++}.json`);
-	writeFileSync(file, JSON.stringify(writes));
-	await run("npx", ["--yes", CF, "d1", "query", d1, "--batch", `@${file}`], { env, cwd: dir, maxBuffer: 1 << 28 });
+const now = new Date().toISOString(), text = (writes) => JSON.stringify(writes);
+/** The list in as few batches as fit, each as the statements that write it. */
+function batches(list, toWrites) {
+	const writes = toWrites(list);
+	if (Buffer.byteLength(text(writes)) <= MOST) return [writes];
+	if (list.length === 1) throw new Error(`Too long to send: ${text(list).slice(0, 200)}`);
+	const half = Math.ceil(list.length / 2);
+	return [...batches(list.slice(0, half), toWrites), ...batches(list.slice(half), toWrites)];
 }
-try {
-	const batches = Array.from({ length: process.argv.includes("--first") ? 1 : Math.ceil(all.length / A_BATCH) }, (_, i) => all.slice(i * A_BATCH, (i + 1) * A_BATCH));
-	const dbs = process.argv[2].split(",");
-	const work = dbs.flatMap((d1) => batches.map((b) => () => write(d1, titleWrites(b, now))));
+const write = (d1, writes) => run(CF, ["d1", "query", d1, "--batch", text(writes)], { env, maxBuffer: 1 << 28 });
+async function writeAll(each) {
+	const work = process.argv[2].split(",").flatMap((d1) => each.map((writes) => () => write(d1, writes)));
 	const lane = async () => { for (let next = work.shift(); next; next = work.shift()) await next(); };
 	await Promise.all(Array.from({ length: AT_ONCE }, lane));
-	if (!extra) await Promise.all(dbs.map((d1) => write(d1, [arrivalWrite(arrivals), ...hotWrites(hot)])));
-	console.log(`load-catalogue: done, ${dbs.length} database(s)`);
-} finally {
-	rmSync(dir, { recursive: true, force: true });
 }
+const first = process.argv.includes("--first"), some = (list) => (first ? list.slice(0, 1) : list);
+await writeAll(some(batches(all, (list) => titleWrites(list, now))));
+// After the titles, as they go by what's there.
+if (!extra) await writeAll([...some(batches(arrivals, (list) => [arrivalWrite(list)])), ...(first ? [] : [hotWrites(hot)])]);
+console.log("load-catalogue: done");

@@ -7,7 +7,7 @@ export const SECOND = "@cf/deepseek-ai/deepseek-v4.1-flash-1017";
 /** Asked when neither can answer: 300 requests a minute, but weaker at jokes. Models with a date in their name are retired after a few months. */
 export const BACKUP = "@cf/google/gemma-4-26b-a4b-it";
 export const EMBEDDER = "@cf/baai/bge-m3";
-const TIMEOUT_MS = 12_000, THINKING_MS = 22_000;
+const TIMEOUT_MS = 12_000, LINES_MS = 16_000, THINKING_MS = 22_000;
 /** After this long without an answer, only the backup is worth the wait. */
 const LONG_ENOUGH_MS = 10_000;
 
@@ -67,11 +67,11 @@ const inTime = <T>(work: Promise<T>, what: string, ms = TIMEOUT_MS): Promise<T> 
 };
 
 export function createAi(ai: Ai): AiPort {
-	async function ask<T>(system: string, question: string, maxTokens: number, { think = false, second = false }: How, read: (said: unknown) => T): Promise<T> {
+	async function ask<T>(system: string, question: string, maxTokens: number, { think = false, second = false }: How, read: (said: unknown) => T, timeout = TIMEOUT_MS): Promise<T> {
 		const began = Date.now();
 		const from = async (model: string, think: boolean) => {
 			const input = { messages: [{ role: "system", content: system }, { role: "user", content: question }], temperature: 0.3, ...thinking(model, think, maxTokens) };
-			const said = answerOf(await inTime(ai.run(model as Parameters<Ai["run"]>[0], input as never), "answer", think ? THINKING_MS : TIMEOUT_MS));
+			const said = answerOf(await inTime(ai.run(model as Parameters<Ai["run"]>[0], input as never), "answer", think ? THINKING_MS : timeout));
 			// When it thinks first, it can go round in circles until it runs out of words.
 			if (said === null || said === undefined || (typeof said === "string" && said.trim() === "")) throw new Error("Workers AI gave no answer");
 			return read(said);
@@ -94,7 +94,7 @@ export function createAi(ai: Ai): AiPort {
 	}
 	return {
 		json: (system, question, maxTokens, how = {}) => ask(system, question, maxTokens, how, (said) => (typeof said === "string" ? jsonIn(said) : said)),
-		lines: (system, question, maxTokens, read, how = {}) => ask(system, question, maxTokens, how, (said) => read(String(said))),
+		lines: (system, question, maxTokens, read, how = {}) => ask(system, question, maxTokens, how, (said) => read(String(said)), LINES_MS),
 		async embed(texts) {
 			const out = await inTime(ai.run(EMBEDDER as Parameters<Ai["run"]>[0], { text: texts } as never), "embed") as { data?: number[][] } | null;
 			if (out?.data?.length !== texts.length) throw new Error(`Workers AI gave ${out?.data?.length ?? 0} embeddings for ${texts.length} texts`);

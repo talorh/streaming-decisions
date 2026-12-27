@@ -9,11 +9,11 @@ import { checkPage } from "./views/check-page.ts";
 
 const form = z.object({ "cf-turnstile-response": z.string().max(4096).default(""), next: z.string().max(2048).default("/") });
 
-/** A path on this site to go back to: never another site's address ("//evil", "/\evil"). */
+/** A path on this site to go back to: never another site's address ("//evil", "/\evil", or "/.//evil", whose path is "//evil" once it's read). */
 export function safeNext(next: string | null, origin: string): string {
 	if (!next?.startsWith("/")) return "/";
 	const url = URL.canParse(next, origin) ? new URL(next, origin) : null;
-	return url?.origin === origin && url.pathname !== "/check" ? url.pathname + url.search : "/";
+	return url?.origin === origin && !url.pathname.startsWith("//") && url.pathname !== "/check" ? url.pathname + url.search : "/";
 }
 
 export async function checkResponse(req: Request, url: URL, deps: AppDeps, hasPass: boolean): Promise<Response> {

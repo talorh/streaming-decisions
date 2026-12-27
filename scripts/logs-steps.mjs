@@ -6,11 +6,11 @@ const TEXT = { "--event": "event", "--ray": "ray", "--request": "$metadata.reque
 
 /** The options from the command line, or { error } saying what's wrong and how to use it. */
 export function parseLogsArgs(argv) {
-	const o = { sinceMs: UNITS.h, worker: "decisions", all: false, match: [] };
+	const o = { sinceMs: UNITS.h, worker: "streaming-decisions", all: false, match: [] };
 	for (let i = 0; i < argv.length; i++) {
 		const flag = argv[i], value = argv[i + 1]?.startsWith("--") ? undefined : argv[i + 1];
 		if (flag === "--all") o.all = true;
-		else if (flag === "--staging") o.worker = "staging-decisions";
+		else if (flag === "--staging") o.worker = "staging-streaming-decisions";
 		else if (flag === "--since") {
 			const m = /^(\d+)([mhd])$/.exec(value ?? "");
 			if (!m) return { error: `--since takes a time like 30m, 3h or 2d. ${USAGE}` };
@@ -27,7 +27,7 @@ export function parseLogsArgs(argv) {
 const levelIs = (value) => ({ key: "$metadata.level", operation: "eq", type: "string", value });
 
 /** The body for `cf o11y telemetry query --body`: the Worker's lines (warnings and errors unless --all), newest first.
- * Staging is its own Worker, staging-decisions (--staging). */
+ * Staging is its own Worker, staging-streaming-decisions (--staging). */
 export function logsBody(o, nowMs) {
 	const filters = [{ key: "$workers.scriptName", operation: "eq", type: "string", value: o.worker }];
 	if (!o.all) filters.push({ kind: "group", filterCombination: "or", filters: [levelIs("error"), levelIs("warn")] });

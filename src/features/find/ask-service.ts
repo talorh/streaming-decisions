@@ -25,22 +25,23 @@ export interface Missing { name: string; card: Card | null }
 /** `missing`: the title both readings say is meant, when it isn't on the services that are on. `off`: others in the best match's series, on services that are switched off. */
 export interface Suggestions { picks: Pick[]; more: Group[]; byAi: boolean; missing: Missing | null; off: Card[] }
 
-/** A day's suggestions: one visitor's, and the whole site's (what the AI can cost has a ceiling whoever is asking). */
-export const A_VISITOR_A_DAY = 60, SITE_A_DAY = 300;
+/** A day's suggestions: one visitor's, one home's whoever has the pass, and the whole site's (what the AI can cost has a ceiling whoever is asking). */
+export const A_VISITOR_A_DAY = 60, A_HOME_A_DAY = 150, SITE_A_DAY = 300;
 const MOST_PICKS = 5, FALLBACK_PICKS = 6, MOST_SEQUELS = 2, MEANT_FIT = 90, WORST_FIT = 50, GOOD_FIT = 60;
 const OPEN: Filters = { kind: null, genres: [], avoid: [], max_minutes: null, min_year: null, max_year: null, kids: false, person: null, means: null, similar: [], like: null, skills: [], meaning: "" };
 
-async function countToday(deps: AppDeps, passId: string): Promise<void> {
+async function countToday(deps: AppDeps, passId: string, home: string): Promise<void> {
 	// One after the other: a visitor past their own limit doesn't use up the site's.
-	const mine = await countUse(deps.db, passId, deps.now());
-	const site = mine > A_VISITOR_A_DAY ? null : await countUse(deps.db, SITE, deps.now());
+	const tooManyOf = async (who: string, most: number) => (await countUse(deps.db, who, deps.now())) > most;
+	const past = (await tooManyOf(passId, A_VISITOR_A_DAY)) || (home !== passId && (await tooManyOf(home, A_HOME_A_DAY)));
+	const site = past ? null : await countUse(deps.db, SITE, deps.now());
 	if (site === 1) await clearOldUse(deps.db, deps.now());
 	if (site === null || site > SITE_A_DAY) throw tooMany("That's all the suggestions for today. Browse and search still work.");
 }
 
-export async function suggest(deps: AppDeps, question: string, services: string[], passId: string): Promise<Suggestions> {
+export async function suggest(deps: AppDeps, question: string, services: string[], passId: string, home = passId): Promise<Suggestions> {
 	const began = deps.now().getTime();
-	await countToday(deps, passId);
+	await countToday(deps, passId, home);
 	// Named while the question is being read, so a plain wish waits no longer for them.
 	const early = orElse("naming", nameIdeas(deps, question), []);
 	const read = await orElse("read", readQuestion(deps, question), { filters: OPEN, sure: false });
@@ -64,7 +65,7 @@ export async function suggest(deps: AppDeps, question: string, services: string[
 		const leave = new Set([...said.picks.filter((p) => p.fit < WORST_FIT).map((p) => p.title.id), ...(liked ? [liked.id] : [])]);
 		const picks = await orElse("series", withSeries(search, own, leave, MOST_PICKS), own), seen = [...picks.map((p) => p.title), ...(liked ? [liked] : [])], named = await known;
 		const [off, ideas] = await Promise.all([orElse("switched off", switchedOff(deps, filters, services, picks, leave), []), orElse("ideas", arrange(deps, question, filters, seen, named, said.titles), { rows: [], star: null })]);
-		const more = await otherIdeas(deps, search, ideas, { picks, about: meant ?? liked, known: named, liked, services, passId });
+		const more = await otherIdeas(deps, search, ideas, { picks, about: meant ?? liked, known: named, liked, services, home });
 		// "Harry Potter" isn't missing when his films are the matches.
 		const found = missing && !missing.card && picks.some((p) => seriesNames(p.title.name).slice(1).includes(searchable(missing.name)));
 		return { picks, more, byAi: true, missing: found ? null : missing, off };

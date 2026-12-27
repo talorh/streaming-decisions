@@ -4,7 +4,7 @@ Account `aedc13c6c38a9b3b87360001281eadd0`, zone talor.org `6dc3b0655cc771d8fa48
 
 | What | Live | Staging |
 |---|---|---|
-| Worker | `decisions` | `staging-decisions` |
+| Worker | `streaming-decisions` | `staging-streaming-decisions` |
 | Address | decisions.talor.org | staging-decisions.talor.org |
 | D1 | `decisions` `f0343e03-9dd0-4941-99af-81db42512f4c` | `decisions-staging` `4b539d65-989a-49a4-963a-06c3309a8465` |
 | Vectorize (1024, cosine, `kind` index) | `decisions` | `decisions-staging` |

@@ -1,5 +1,5 @@
 // Find, when what was typed is a description: asks for suggestions and puts them in the page.
-import { api } from "./net.js";
+import { api, fromThisSite } from "./net.js";
 import { addArrows } from "./rails.js";
 
 const out = document.getElementById("out"), box = document.getElementById("q");
@@ -47,8 +47,19 @@ async function ask() {
 	}
 }
 
+/** Opened from a link somewhere else: asking uses up one of the day's suggestions, so the visitor says when. */
+function offer() {
+	const wait = document.getElementById("wait"), button = document.createElement("button");
+	button.className = "btn";
+	button.type = "button";
+	button.textContent = "Get suggestions";
+	button.addEventListener("click", () => { button.replaceWith(wait); ask(); });
+	wait.replaceWith(button);
+}
+
 if (question) {
 	const last = kept();
 	if (last) show(last);
-	else await ask();
+	else if (fromThisSite()) await ask();
+	else offer();
 } else if (!box.value && matchMedia("(hover: hover) and (pointer: fine)").matches) box.focus();

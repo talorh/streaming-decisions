@@ -10,6 +10,6 @@ export function registerTitleRoutes(router: Router): void {
 		return htmlResponse(titlePage(title, services, deps.now()));
 	});
 	// The row takes the AI a few seconds the first time, so the page's script asks for it (public/like.js).
-	router.get("/title/:id/like", async ({ req, deps, params, services, passId }) =>
-		htmlResponse(likeRows(await likeLists(deps, await requireTitle(deps.db, params["id"] ?? "", deps.now()), services, req.headers.get("CF-Connecting-IP") ?? passId))));
+	router.get("/title/:id/like", async ({ deps, params, services, home }) =>
+		htmlResponse(likeRows(await likeLists(deps, await requireTitle(deps.db, params["id"] ?? "", deps.now()), services, home))));
 }

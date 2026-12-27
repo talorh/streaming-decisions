@@ -7,6 +7,8 @@ export interface RequestCtx {
 	deps: AppDeps;
 	/** The visitor's pass, by its random id. */
 	passId: string;
+	/** Their connection, for the day's limits (auth/home-key.ts). */
+	home: string;
 	/** The services they have switched on. */
 	services: string[];
 }

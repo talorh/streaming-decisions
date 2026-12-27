@@ -27,7 +27,7 @@ export const filtersSchema = z.object({
 });
 export type Filters = z.infer<typeof filtersSchema>;
 
-export const PICK = `You help an Australian family choose what to watch. From the numbered list, choose the "picks": titles that really match what they said, 5 at most. Give each a "fit" from 0 to 100 for how much of what they said is true of it: 90 or more means every detail, 70 means most, 50 about half. Check each detail (story, people, mood, length, who's watching) before scoring. Sharing only a star, a genre or a topic isn't a match. One or two is fine when that's all that match.
+export const PICK = `You help an Australian family choose what to watch. From the numbered list, choose the "picks": titles that really match what they said, 5 at most. Give each a "fit" from 0 to 100 for how much of what they said is true of it: 90 or more means every detail, 70 means most, 50 about half. Check each detail (story, people, mood, length, who's watching) before scoring. Sharing only a star, a genre or a topic isn't a match. When several match equally well, pick the best loved, not ones few people have heard of. One or two is fine when that's all that match.
 Follow the advice given for this kind of question.
 
 The list is only a start. You can search to add to it. Use them when you know of something better than what's there, or when there aren't enough good matches; when the list is already good, pick straight away. Up to 4 searches at once:

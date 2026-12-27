@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { listCards, saveArrivals, saveHot } from "../../src/features/catalogue/catalogue-repository.ts";
 import { toArrivals, toTitle } from "../../src/features/catalogue/from-api.ts";
+import { saveJudged } from "../../src/features/catalogue/title-repository.ts";
 import { homeRows } from "../../src/features/home/home-service.ts";
 import { client } from "../helpers/app.ts";
 import { createTestDeps, NOW } from "../helpers/fakes.ts";
@@ -73,5 +74,23 @@ describe("the catalogue", () => {
 			expect(page).toContain("&lt;script&gt;");
 			expect(page).not.toMatch(/<script>alert|<img src=x|<b>Bob/);
 		}
+	});
+});
+
+describe("a listing that isn't right", () => {
+	it("loses only what's wrong with it", () => {
+		const t = toTitle(show("1", "Two\nLines", { overview: "1. Fine\n2. Fine", streamingOptions: { au: [option("binge", "subscription", { expiresOn: 1e18 }), option("netflix")] } }));
+		expect(t).toMatchObject({ name: "Two Lines", overview: "1. Fine 2. Fine", offers: [{ service: "netflix" }] });
+		expect(toArrivals([{ showId: "1", service: { id: "netflix" }, streamingOptionType: "subscription", timestamp: 1e18 }])).toEqual([]);
+	});
+	it("is judged for children again when its story changes", async () => {
+		const { deps } = createTestDeps();
+		const kids = async () => (await deps.db.prepare("SELECT for_kids FROM titles WHERE id = '1'").first<number | null>("for_kids"));
+		await keep(deps, [show("1", "Bear")]);
+		await saveJudged(deps.db, ["1"], ["1"]);
+		await keep(deps, [show("1", "Bear")]);
+		expect(await kids()).toBe(1);
+		await keep(deps, [show("1", "Bear", { overview: "Now it's a horror story." })]);
+		expect(await kids()).toBeNull();
 	});
 });

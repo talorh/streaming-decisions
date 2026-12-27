@@ -4,8 +4,8 @@ import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 // The ids that belong to Decisions (docs/runbooks/cloudflare-setup.md).
 const ACCOUNT_ID = "aedc13c6c38a9b3b87360001281eadd0";
-const LIVE = { worker: "decisions", d1Id: "f0343e03-9dd0-4941-99af-81db42512f4c", d1Name: "decisions", index: "decisions", host: "decisions.talor.org", turnstileSiteKey: "0x4AAAAAAHBwQN3NdWRr6mnj", limits: "41" };
-const STAGING = { worker: "staging-decisions", d1Id: "4b539d65-989a-49a4-963a-06c3309a8465", d1Name: "decisions-staging", index: "decisions-staging", host: "staging-decisions.talor.org", turnstileSiteKey: "0x4AAAAAAHBwQdVjJe8-4LeI", limits: "42" };
+const LIVE = { worker: "streaming-decisions", d1Id: "f0343e03-9dd0-4941-99af-81db42512f4c", d1Name: "decisions", index: "decisions", host: "decisions.talor.org", turnstileSiteKey: "0x4AAAAAAHBwQN3NdWRr6mnj", limits: "41" };
+const STAGING = { worker: "staging-streaming-decisions", d1Id: "4b539d65-989a-49a4-963a-06c3309a8465", d1Name: "decisions-staging", index: "decisions-staging", host: "staging-decisions.talor.org", turnstileSiteKey: "0x4AAAAAAHBwQdVjJe8-4LeI", limits: "42" };
 
 // `cf dev` evaluates this with mode "development"; `cf deploy` builds "production"; npm run staging deploys "staging".
 export default defineConfig(({ mode }) => {
@@ -36,6 +36,7 @@ export default defineConfig(({ mode }) => {
 				TITLES: bindings.vectorize({ name: site.index }),
 				ASK_LIMIT: bindings.rateLimit({ namespace: `${site.limits}01`, simple: { limit: 10, period: 60 } }),
 				CHECK_LIMIT: bindings.rateLimit({ namespace: `${site.limits}02`, simple: { limit: 20, period: 60 } }),
+				PAGE_LIMIT: bindings.rateLimit({ namespace: `${site.limits}03`, simple: { limit: 120, period: 60 } }),
 				SITE_HOST: bindings.text(isDev ? "localhost" : site.host),
 				STAGING: isStaging && bindings.text("1"),
 				// Cloudflare's always-passes test key on this computer.

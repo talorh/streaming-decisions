@@ -1,4 +1,5 @@
 // On every page: the phone or computer view, Back, and arrows on a row for a mouse.
+import { fromThisSite } from "./net.js";
 import { addArrows } from "./rails.js";
 
 const root = document.documentElement;
@@ -11,7 +12,7 @@ document.addEventListener("click", (e) => {
 		try { localStorage.setItem("view", mobile ? "mobile" : "desktop"); } catch (err) { console.warn("view: couldn't keep the choice", err); }
 	}
 	// Back goes to the page before when that was one of this site's; a title opened from a shared link goes to Home.
-	if (e.target.closest("[data-back]") && document.referrer.startsWith(location.origin) && history.length > 1) { e.preventDefault(); history.back(); }
+	if (e.target.closest("[data-back]") && fromThisSite() && history.length > 1) { e.preventDefault(); history.back(); }
 });
 
 // Enter looks for it, as in a search box. Shift and Enter starts a new line.

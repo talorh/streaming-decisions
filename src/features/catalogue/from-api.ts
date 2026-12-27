@@ -4,16 +4,20 @@ import { isGenre } from "../../shared/genres.ts";
 import { isIncluded } from "../../shared/services.ts";
 import { searchable } from "../../shared/words.ts";
 
+/** Seconds, up to the year 9999: one past what a date can hold would fail the whole page of listings. */
+const when = z.number().min(0).max(253_402_300_799);
+/** On one line, as titles are put to the AI in numbered lists. */
+const line = z.string().transform((text) => text.replace(/\s+/g, " ").trim());
 const images = z.record(z.string(), z.string()).optional();
-const option = z.object({ service: z.object({ id: z.string() }), type: z.string(), link: z.url({ protocol: /^https$/ }), expiresOn: z.number().optional() });
+const option = z.object({ service: z.object({ id: z.string() }), type: z.string(), link: z.url({ protocol: /^https$/ }), expiresOn: when.optional() });
 export const showSchema = z.object({
-	id: z.string().regex(/^\d+$/), showType: z.enum(["movie", "series"]), title: z.string().min(1), overview: z.string().nullish(),
+	id: z.string().regex(/^\d+$/), showType: z.enum(["movie", "series"]), title: line.pipe(z.string().min(1).max(300)), overview: line.nullish(),
 	releaseYear: z.number().nullish(), firstAirYear: z.number().nullish(), runtime: z.number().nullish(), seasonCount: z.number().nullish(), rating: z.number().nullish(),
 	genres: z.array(z.object({ id: z.string() })), cast: z.array(z.string()).nullish(), directors: z.array(z.string()).nullish(), creators: z.array(z.string()).nullish(),
 	imageSet: z.object({ verticalPoster: images, verticalBackdrop: images, horizontalBackdrop: images }).nullish(),
 	streamingOptions: z.object({ au: z.array(z.unknown()).optional() }).nullish(),
 });
-export const changeSchema = z.object({ showId: z.string(), service: z.object({ id: z.string() }), streamingOptionType: z.string(), timestamp: z.number().optional() });
+export const changeSchema = z.object({ showId: z.string(), service: z.object({ id: z.string() }), streamingOptionType: z.string(), timestamp: when.optional() });
 
 export interface Offer { service: string; link: string; expiresAt: string | null }
 export interface Person { name: string; search: string }

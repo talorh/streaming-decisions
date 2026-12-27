@@ -1,12 +1,13 @@
 // Every request's path (docs/architecture.md): the host, the same-origin check on writes, files, the check page, the
 // pass, then the route.
+import { homeKey } from "../auth/home-key.ts";
 import { PASS_COOKIE, readPass } from "../auth/pass.ts";
 import { checkResponse } from "../features/check/check-routes.ts";
 import { readCookie } from "../shared/cookies.ts";
 import { chosenServices, SERVICES_COOKIE } from "../shared/services.ts";
 import { errorPage } from "../ui/status-pages.ts";
 import type { AppDeps } from "./deps.ts";
-import { forbidden, HttpError, notFound, unauthenticated } from "./errors.ts";
+import { forbidden, HttpError, notFound, tooMany, unauthenticated } from "./errors.ts";
 import { contentSecurityPolicy, htmlResponse, jsonError, redirect } from "./respond.ts";
 import type { Router } from "./router.ts";
 import { isStaticFile } from "./static-files.ts";
@@ -36,9 +37,11 @@ async function respond(req: Request, url: URL, deps: AppDeps, router: Router): P
 	const passId = await readPass(deps.config, readCookie(req, PASS_COOKIE), deps.now());
 	if (url.pathname === "/check") return await checkResponse(req, url, deps, passId !== null);
 	if (!passId) throw unauthenticated("Reload the page to carry on.");
+	const ip = req.headers.get("CF-Connecting-IP"), home = ip ? await homeKey(deps.config, ip, deps.now()) : passId;
+	if (!(await deps.pageLimit.allows(home))) throw tooMany("That's a lot of pages at once. Wait a minute, then try again.");
 	const match = router.match(req.method, url.pathname);
 	if (!match) throw notFound("Page");
-	return await match.handler({ req, url, params: match.params, deps, passId, services: chosenServices(readCookie(req, SERVICES_COOKIE)) });
+	return await match.handler({ req, url, params: match.params, deps, passId, home, services: chosenServices(readCookie(req, SERVICES_COOKIE)) });
 }
 
 /** Without a pass, a page goes to the check and comes back. A script (which would follow it unseen) gets the 401. Anything

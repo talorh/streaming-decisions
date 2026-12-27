@@ -49,8 +49,16 @@ describe("the front door", () => {
 		expect((await (await client(deps, { pass: false })).post("/check", {})).status).toBe(429);
 	});
 
+	it("limits how fast one address can read pages, and says so", async () => {
+		const { deps, fake } = createTestDeps();
+		const c = await client(deps);
+		fake.pagesAllowed = false;
+		expect((await c.get("/browse")).status).toBe(429);
+		expect((await c.get("/app.css")).status).toBe(200);
+	});
+
 	it("only ever goes back to its own pages", () => {
-		for (const bad of ["//evil.com", "/\\evil.com", "https://evil.com", "evil", "", null, "/check?next=/check"]) expect(safeNext(bad, ORIGIN)).toBe("/");
+		for (const bad of ["//evil.com", "/.//evil.com", "/..//evil.com/a", "/x/..//evil.com", "/\\evil.com", "https://evil.com", "evil", "", null, "/check?next=/check"]) expect(safeNext(bad, ORIGIN)).toBe("/");
 		expect(safeNext("/title/5?a=b", ORIGIN)).toBe("/title/5?a=b");
 	});
 

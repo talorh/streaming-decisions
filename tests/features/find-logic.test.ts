@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SITE_A_DAY } from "../../src/features/find/ask-service.ts";
+import { A_HOME_A_DAY, SITE_A_DAY } from "../../src/features/find/ask-service.ts";
 import { childrenWatching } from "../../src/features/find/children.ts";
 import { readQuestion } from "../../src/features/find/read-question.ts";
 import { seriesOf } from "../../src/features/catalogue/search-repository.ts";
@@ -207,5 +207,18 @@ describe("a series stays together", () => {
 		expect(page).toMatch(/href="\/title\/1">Swing<\/a> \(1996\) is on Binge/);
 		ai.asked = [];
 		expect(await asks(deps, "golf movie comedy", "netflix.binge")).not.toContain("switched off");
+	});
+});
+
+describe("a day's suggestions", () => {
+	it("one address can't use everyone's by taking new passes, and its address isn't kept", async () => {
+		const { deps } = createTestDeps();
+		const ask = async (ip: string) => (await (await client(deps)).send("/api/suggest", { method: "POST", body: JSON.stringify({ q: "something funny" }), headers: { "Content-Type": "application/json", "CF-Connecting-IP": ip } })).status;
+		// The same home: only the end of an IPv6 address changes.
+		for (let i = 0; i < A_HOME_A_DAY; i++) expect(await ask(`2001:db8:1:2::${i.toString(16)}`)).toBe(200);
+		expect(await ask("2001:db8:1:2::ffff")).toBe(429);
+		expect(await ask("2001:db8:1:3::1")).toBe(200);
+		const kept = await deps.db.prepare("SELECT who FROM ai_usage").all<{ who: string }>();
+		expect(kept.results.map((r) => r.who).join(" ")).not.toContain("2001");
 	});
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { moreLike } from "../../src/features/title/more-like.ts";
+import { LISTS_A_HOME } from "../../src/features/title/like-lists.ts";
 import { requireTitle, saveJudged } from "../../src/features/catalogue/title-repository.ts";
 import { client } from "../helpers/app.ts";
 import { createTestDeps } from "../helpers/fakes.ts";
@@ -13,6 +14,19 @@ const shows = () => [
 ];
 
 describe("more like this", () => {
+	it("gives one home only their share of a day's new lists", async () => {
+		const { deps, ai } = createTestDeps();
+		await keep(deps, shows());
+		/** Each time with a new pass. */
+		const from = async (ip: string) => (await client(deps)).send("/title/1/like", { headers: { "CF-Connecting-IP": ip } });
+		for (let i = 0; i < LISTS_A_HOME; i++) await from("1.1.1.1");
+		const asked = ai.likeAsked.length;
+		await from("1.1.1.1");
+		expect(ai.likeAsked.length).toBe(asked);
+		await from("2.2.2.2");
+		expect(ai.likeAsked.length).toBeGreaterThan(asked);
+	});
+
 	it("puts the series first, then the closest story, and keeps family titles with family titles", async () => {
 		const { deps, index } = createTestDeps();
 		await keep(deps, shows());

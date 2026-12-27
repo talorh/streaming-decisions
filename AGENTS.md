@@ -7,12 +7,15 @@ https://decisions.talor.org helps a family pick something to watch from the Aust
 - `docs/architecture.md`: how a request, a suggestion and the jobs work
 - `docs/development-standards.md`: the rules for code; `npm run check` enforces the mechanical ones
 - `docs/runbooks/cloudflare-setup.md`: what's on Cloudflare, with ids
+- `docs/threat-model.md`: who could attack it, and what has to stay true
 
 ## Rules
 
 - Branches: `feature/*` or `fix/*` into `staging`, then `main`, fast-forward only. Staging runs a commit before live does. Live changes only through `npm run release`: every push to `main` on GitHub deploys, so never push it by hand.
 - A bug fix starts with a test that fails. Each release adds a line to `CHANGELOG.md`: `- [Feature|Enhancement|Fix] **Area:** what changed`.
 - Secrets live in the git-ignored `.secrets.*.json` files and in Worker secrets. Never print one, commit one, ask for one in chat, or get past the secret guard (`--no-verify`, `SECRET_SCAN_ALLOW`, or editing its rules).
+- A change to requests, the pass, limits, what the AI is sent, scripts or packages gets a security review before staging: `docs/runbooks/security-audit.md`.
+- Behaviour, limits, routes, tables or commands that change are changed in `docs/` in the same commit.
 - Only touch Decisions' own Cloudflare resources. Nothing else on talor.org or in the account. Anything destructive or billed needs a yes first. Dry-run before a change.
 - The film API's 1,000 requests a month are shared by everything. Never call it from a page, a test or staging.
 - Australian English, plain words, no dashes as punctuation. Colours are Netflix's black, charcoal and red. Never brown.
@@ -65,8 +68,8 @@ You need Node 26.12 or later, podman, `gh` or git able to push to GitHub, `cf` l
 ## Go back to the version before
 
 ```
-npx cf workers deployments list --worker decisions --per-page 3
-npx cf workers deployments create --worker decisions --strategy percentage --versions '[{"version_id":"<the one before>","percentage":100}]' --dry-run
+npx cf workers deployments list --worker streaming-decisions --per-page 3
+npx cf workers deployments create --worker streaming-decisions --strategy percentage --versions '[{"version_id":"<the one before>","percentage":100}]' --dry-run
 ```
 
 Run the second again without `--dry-run`. This doesn't undo a migration. Then fix the problem on a branch and release as usual. More in `docs/runbooks/incident.md`.

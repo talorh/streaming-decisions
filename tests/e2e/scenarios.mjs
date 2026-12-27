@@ -49,13 +49,23 @@ export const SCENARIOS = [
 	{ name: "going back to suggestions shows them again without asking again", async run({ page, base, site }) {
 		site.index.near = ["1", "2"];
 		site.ai.answers = [{ kind: "movie" }, { picks: [{ title: 1, fit: 95, why: "Silly from start to finish." }] }];
-		await page.goto(`${base}/find?q=something+funny+for+tonight`);
+		await page.goto(`${base}/find?q=something+funny+for+tonight`, { referer: `${base}/` });
 		await page.locator(".pick").click();
 		await page.waitForURL("**/title/*");
 		const asked = site.ai.asked.length;
 		await page.locator("[data-back]").click();
 		await page.getByText("Silly from start to finish.").waitFor();
 		assert.equal(site.ai.asked.length, asked);
+	} },
+	{ name: "a link from somewhere else waits to be asked", async run({ page, base, site }) {
+		site.index.near = ["1"];
+		site.ai.answers = [{ kind: "movie" }, { picks: [{ title: 1, fit: 95, why: "Silly from start to finish." }] }];
+		await page.goto(`${base}/find?q=something+funny+for+tonight`);
+		const button = page.getByRole("button", { name: "Get suggestions" });
+		await button.waitFor();
+		assert.equal(site.ai.asked.length, 0);
+		await button.click();
+		await page.getByText("Silly from start to finish.").waitFor();
 	} },
 	{ name: "the box takes a long description, in lines, and grows with it", async run({ page, base, site }) {
 		site.index.near = ["1"];
@@ -75,7 +85,7 @@ export const SCENARIOS = [
 	} },
 	{ name: "too many questions says so and offers another try", async run({ page, base, site }) {
 		site.fake.allowed = false;
-		await page.goto(`${base}/find?q=something+funny+for+tonight`);
+		await page.goto(`${base}/find?q=something+funny+for+tonight`, { referer: `${base}/` });
 		await page.getByText("Wait a minute").waitFor();
 		await page.getByRole("link", { name: "Try again" }).waitFor();
 	} },

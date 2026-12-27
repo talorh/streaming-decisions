@@ -11,8 +11,8 @@
 
 <p align="center">
   <img alt="Runs on Cloudflare" src="https://img.shields.io/badge/runs%20on-Cloudflare-141414">
-  <img alt="115 unit tests passing" src="https://img.shields.io/badge/unit%20tests-115%20passing-e50914">
-  <img alt="53 browser tests passing" src="https://img.shields.io/badge/browser%20tests-53%20passing-e50914">
+  <img alt="124 unit tests passing" src="https://img.shields.io/badge/unit%20tests-124%20passing-e50914">
+  <img alt="57 browser tests passing" src="https://img.shields.io/badge/browser%20tests-57%20passing-e50914">
   <img alt="Node 26" src="https://img.shields.io/badge/node-26-141414">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-141414">
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-141414"></a>
@@ -77,7 +77,7 @@ The best matches come first, scored by how much of what you said is true of them
 
 The AI is good at jokes and at knowing films. It's bad at knowing what's on Stan this month, so it never decides that.
 
-![A question goes to two parts of the AI at once: three readings of what's meant, and a list of 45 titles worth watching. Code keeps the ones that are really on the family's services and right for who's watching. Then the AI scores the best matches and arranges other ideas into rows, each with one reason.](docs/diagrams/suggestion.svg)
+![A question goes to two parts of the AI at once: three readings of what's meant, and a list of 70 titles worth watching. Code keeps the ones that are really on the family's services and right for who's watching. Then the AI scores the best matches and arranges other ideas into rows, each with one reason.](docs/diagrams/suggestion.svg)
 
 - **Only real titles.** Whatever the AI thinks of is looked up in the catalogue, and nothing else can be shown.
 - **Children.** When they're watching, only titles judged fine for under 12s get through. Code decides that, not the AI's answer on the night.
@@ -102,8 +102,9 @@ The catalogue looks after itself. At about 3am it picks up what's new, leaving a
 - **No accounts.** Nothing asks who you are. Which services are on is a cookie on your own device.
 - **Searches aren't kept or logged.** Your last answer stays in that browser tab, so going back to it is instant.
 - **Turnstile at the door,** once, then a signed pass for 30 days.
-- **Limits everywhere the AI is used:** 10 suggestions a minute for an address, 60 a day for a visitor and 300 for the whole site.
+- **Limits everywhere the AI is used:** 10 suggestions a minute, 60 a day for a visitor, 150 for an address and 300 for the whole site. Pages have a limit too.
 - **A strict content security policy,** no inline scripts, and every value escaped by the template.
+- **Audited.** Cloudflare's security audit skill reviews every change that matters and the whole repo every three months ([how](docs/runbooks/security-audit.md)).
 - **Hidden from search engines.**
 
 <br>
@@ -133,12 +134,15 @@ npm run logs        # the live site's warnings and errors
 
 ![A branch passes npm run check, goes to staging to be tried by hand, then npm run release runs every check and the browser suite again and pushes to GitHub, where Workers Builds deploys it.](docs/diagrams/release.svg)
 
+**A push to `main` deploys itself.** Workers Builds installs it on a clean machine, runs the checks again and puts it live in about a minute. `npm run release` makes that push, and only after every check passes, then waits to see it deployed. Staging is deployed from your computer with `npm run staging`. No other branch, and no pull request, builds anything.
+
 Good places to start:
 
 - [AGENTS.md](AGENTS.md): the rules, and how to deploy it step by step
 - [How it works](docs/architecture.md)
 - [What it does](docs/spec.md), page by page
 - [The rules for code](docs/development-standards.md)
+- [Who could attack it](docs/threat-model.md), and what has to stay true
 - [When something breaks](docs/runbooks/incident.md)
 
 **Keys never go in git.** They live in Worker secrets and in git-ignored files. The secret guard refuses them in `npm run check` and on every commit and push.

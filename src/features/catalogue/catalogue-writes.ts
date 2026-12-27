@@ -12,7 +12,8 @@ ON CONFLICT (id) DO UPDATE SET name = excluded.name, search = excluded.search, y
 	rating = excluded.rating, genres = excluded.genres, cast_names = excluded.cast_names, directors = excluded.directors, poster_url = excluded.poster_url,
 	tall_url = excluded.tall_url, wide_url = excluded.wide_url, updated_at = excluded.updated_at,
 	rank = min(titles.rank, excluded.rank),
-	embedded_at = CASE WHEN titles.overview = excluded.overview AND titles.name = excluded.name THEN titles.embedded_at END, overview = excluded.overview`;
+	embedded_at = CASE WHEN titles.overview = excluded.overview AND titles.name = excluded.name THEN titles.embedded_at END,
+	for_kids = CASE WHEN titles.overview = excluded.overview AND titles.name = excluded.name AND titles.genres = excluded.genres THEN titles.for_kids END, overview = excluded.overview`;
 const clear = (table: string) => `DELETE FROM ${table} WHERE title_id IN (SELECT value->>'id' FROM json_each(?1))`;
 const PARTS = [
 	clear("offers"), "INSERT INTO offers (title_id, service, link, expires_at) SELECT t.value->>'id', o.value->>'service', o.value->>'link', o.value->>'expiresAt' FROM json_each(?1) t, json_each(t.value, '$.offers') o",

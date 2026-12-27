@@ -44,3 +44,6 @@ export async function sendForm(form) {
 	if (res.status === 401) checkAgain();
 	if (res.type !== "opaqueredirect") throw new SiteError(res.status, "That didn't save. Try again.");
 }
+
+/** Whether this page was opened from another of the site's own. */
+export const fromThisSite = () => URL.canParse(document.referrer) && new URL(document.referrer).origin === location.origin;

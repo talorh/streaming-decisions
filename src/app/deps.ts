@@ -21,6 +21,8 @@ export interface AppDeps {
 	askLimit: LimitPort;
 	/** Goes at the front door, 20 a minute an address. */
 	checkLimit: LimitPort;
+	/** Pages and suggestions together, 120 a minute an address: each reads the database. */
+	pageLimit: LimitPort;
 	assets: AssetsPort;
 	now: () => Date;
 }
@@ -40,6 +42,7 @@ export function buildDeps(env: Env, config: AppConfig, o: { fetch?: typeof globa
 		turnstile: createTurnstile({ secret: config.turnstileSecret, ...outside }),
 		askLimit: limiter(env.ASK_LIMIT),
 		checkLimit: limiter(env.CHECK_LIMIT),
+		pageLimit: limiter(env.PAGE_LIMIT),
 		assets: { fetch: (req) => env.ASSETS.fetch(req) },
 		now: () => new Date(),
 	};

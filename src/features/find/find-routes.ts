@@ -18,9 +18,9 @@ export function registerFindRoutes(router: Router): void {
 		const asked = url.searchParams.get("ask") === "1";
 		return htmlResponse(findPage(q, q.length < 2 || asked ? null : await directMatches(deps, q, services), services));
 	});
-	router.post("/api/suggest", async ({ req, deps, passId, services }) => {
-		if (!(await deps.askLimit.allows(req.headers.get("CF-Connecting-IP") ?? passId))) throw tooMany("That's a lot of questions at once. Wait a minute, then ask again.");
+	router.post("/api/suggest", async ({ req, deps, passId, home, services }) => {
+		if (!(await deps.askLimit.allows(home))) throw tooMany("That's a lot of questions at once. Wait a minute, then ask again.");
 		const { q } = await parseJson(req, question);
-		return jsonOk({ html: picksView(await suggest(deps, q, services, passId)).__html });
+		return jsonOk({ html: picksView(await suggest(deps, q, services, passId, home)).__html });
 	});
 }

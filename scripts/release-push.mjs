@@ -1,13 +1,16 @@
 // npm run release's last steps: push the commit to main on GitHub, where Workers Builds runs `npm ci && npm run check` and
 // then `npm run deploy:builds` (scripts/deploy-from-builds.mjs), and follow that build to its end.
 import { execFileSync } from "node:child_process";
+import { scanRange } from "./secret-git.mjs";
 
 /** The Worker's tag, which its builds are filed under. */
 export const WORKER_TAG = "81c7ae8cd2fb49de92b8a324fc4f265a";
 const WAIT_MS = 15 * 60_000, LOOK_EVERY_MS = 10_000;
 
-/** Never forced: a push GitHub refuses means main has something this computer doesn't. The secret guard runs as the push's hook. */
+/** Never forced: a push GitHub refuses means main has something this computer doesn't. What it sends is scanned for keys first, whether or not the git hooks are there. */
 export function pushMain(commit, env) {
+	const { problems } = scanRange([commit, "refs/heads/staging", "--not", "--remotes=origin"]);
+	if (problems.length) throw new Error(`what looks like a key is in the release, so nothing was pushed:\n${problems.join("\n")}`);
 	execFileSync("git", ["push", "origin", `${commit}:refs/heads/main`, "refs/heads/staging:refs/heads/staging"], { stdio: ["ignore", "inherit", "inherit"], env: { ...env, GIT_TERMINAL_PROMPT: "0" } });
 }
 

@@ -18,8 +18,8 @@ import { namedIn } from "./named-lines.ts";
 export interface LikeCards { heading: string | null; cards: Card[] }
 export const STAR_ROW = "More with ";
 const EVERY_SERVICE = SERVICES.map((s) => s.id);
-/** New lists a day, whoever asks: what the AI can cost has a ceiling. */
-export const LISTS_A_DAY = 300;
+/** New lists a day, for everyone and for one home: what the AI can cost has a ceiling, and nobody can use it all. */
+export const LISTS_A_DAY = 300, LISTS_A_HOME = 100;
 /** Someone being interviewed isn't their work. */
 const ASIDES = ["documentary", "talk", "reality", "news"];
 const MOST_NAMED = 30, SAME_ERA = 3, SCORED = 45, WORDS = 1200, FEWEST_IN_A_ROW = 3, IN_STAR_ROW = 12;
@@ -78,11 +78,16 @@ async function onTheirs(deps: AppDeps, rows: LikeRow[], services: string[]): Pro
 	return [first, ...rest.filter((r) => r.cards.length >= FEWEST_IN_A_ROW)].filter((r) => r.cards.length > 0);
 }
 
+async function mayMake(deps: AppDeps, home: string): Promise<boolean> {
+	if (!(await deps.askLimit.allows(home)) || (await countUse(deps.db, `like ${home}`, deps.now())) > LISTS_A_HOME) return false;
+	return (await countUse(deps.db, "like", deps.now())) <= LISTS_A_DAY;
+}
+
 /** The lists the AI chose, saved or new; null when there are none, or none of it is on their services. */
-export async function chosenLists(deps: AppDeps, t: Title, services: string[], from: string): Promise<LikeCards[] | null> {
+export async function chosenLists(deps: AppDeps, t: Title, services: string[], home: string): Promise<LikeCards[] | null> {
 	let rows = await savedRows(deps.db, t.id, deps.now());
 	if (!rows) {
-		if (!(await deps.askLimit.allows(from)) || (await countUse(deps.db, "like", deps.now())) > LISTS_A_DAY) return null;
+		if (!(await mayMake(deps, home))) return null;
 		rows = await orElse("like: choosing", choose(deps, t), []);
 		if (!rows.length) return null;
 		await saveRows(deps.db, t.id, rows, deps.now());
@@ -91,5 +96,5 @@ export async function chosenLists(deps: AppDeps, t: Title, services: string[], f
 	return theirs.length ? theirs : null;
 }
 
-export const likeLists = async (deps: AppDeps, t: Title, services: string[], from: string): Promise<LikeCards[]> =>
-	(await chosenLists(deps, t, services, from)) ?? [{ heading: null, cards: await moreLike(deps, t, services) }];
+export const likeLists = async (deps: AppDeps, t: Title, services: string[], home: string): Promise<LikeCards[]> =>
+	(await chosenLists(deps, t, services, home)) ?? [{ heading: null, cards: await moreLike(deps, t, services) }];

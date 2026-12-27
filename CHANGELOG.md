@@ -3,6 +3,13 @@
 What changed on the site, newest first.
 
 ## 27 Dec 2026
+- [Fix] **Security:** A link to the check page can no longer send someone on to another site
+- [Fix] **Security:** One connection can no longer use up everyone's suggestions or new More like this lists for the day, and opening pages has a limit
+- [Fix] **Security:** A title's story is judged for children again when it changes
+- [Enhancement] **Find:** A link to a search from somewhere else waits for a tap before it asks
+- [Enhancement] **Find:** Looks through more titles for other ideas, and picks the best loved when several fit equally well
+- [Fix] **Catalogue:** One listing with a date that isn't real no longer stops the night's update
+- [Enhancement] **Project:** Regular security audits, a threat model, and fuller docs. The Workers are named after the repo
 - [Fix] **Find:** A title the AI didn't mean no longer appears because it wrote the wrong number for the one it did
 - [Enhancement] **Find:** Other ideas start with the subject you asked for, and a film and its series are listed once
 - [Enhancement] **Find:** Several people can search at once, as two AI models share the work and stand in for each other
