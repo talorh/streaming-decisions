@@ -36,7 +36,7 @@ describe("the rows on a title's page", () => {
 	it("adds what the AI names, keeps its choice and its reasons, and asks only once", async () => {
 		const { deps, ai } = createTestDeps();
 		await keep(deps, [...shows(), show("10", "Fan Favourite", by("Z", "comedy", "family")), show("11", "Fan Favourite", { ...by("Y", "comedy", "family"), releaseYear: 1950 })]);
-		ai.named = { titles: [{ name: "Fan Favourite", year: 2011 }, { name: "Not Here", year: 2000 }, null] };
+		ai.named = "1. Fan Favourite | 2011\nNot Here | 2000\nand that's all";
 		ai.likes = [{ star: "lead", closest: [2, 1, 1, 99], rows: [{ heading: "Lead's silliest", titles: [2, 3, 4, 5, 6] }, { heading: "Kids — on court", titles: [2, 3, 4, 5, 6] }] }];
 		const first = await page(deps);
 		expect(ai.likeAsked[1]).toMatch(/\n1\. Fan Favourite \(film, 2010/);
@@ -98,7 +98,7 @@ describe("the rows on a title's page", () => {
 	it("never puts anything but children's titles beside a child's", async () => {
 		const { deps, ai } = createTestDeps();
 		await keep(deps, shows());
-		ai.named = { titles: [{ name: "Clown Horror", year: 2010 }] };
+		ai.named = "Clown Horror | 2010";
 		await page(deps);
 		expect(ai.likeAsked.at(-1)).not.toContain("Clown Horror");
 	});

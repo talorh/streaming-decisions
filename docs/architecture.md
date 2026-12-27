@@ -35,7 +35,7 @@ The **skills** (`skills.ts`) each cover one kind of question: clue, like, family
 
 **More like this** (`src/features/title/more-like.ts`): the index's closest stories, titles sharing people, and the series, scored together. The AI adds what the title's fans love next, then chooses and groups them (`like-lists.ts`). That's kept for 14 days in `like_lists`, for every service, and each visitor sees their own services' part. At most 300 new lists a day; past that, or without the AI, it's the scored list. The page asks for it after it has loaded (`public/like.js`).
 
-**The AI models** are named in `src/platform/workers-ai.ts`: one that thinks for reading, without thinking for picking, and a backup. Before changing a model or a prompt, measure it: `scripts/ask-eval.mjs` checks only the reading, and `scripts/find-eval.mjs` runs 50 searches (`find-questions.mjs`) through the whole of Find, over a copy of the live catalogue (`copy-catalogue.mjs`). Add a question there when a search disappoints someone.
+**The AI models** are named in `src/platform/workers-ai.ts`: two that share the work and stand in for each other, as Cloudflare allows each 20 requests a minute, and a weaker backup with a higher limit. They think first for reading, and not for the rest. Before changing a model or a prompt, measure it: `scripts/ask-eval.mjs` checks only the reading, and `scripts/find-eval.mjs` runs 50 searches (`find-questions.mjs`) through the whole of Find, over a copy of the live catalogue (`copy-catalogue.mjs`). Add a question there when a search disappoints someone.
 
 **Limits**: the zone's rate limit, 10 suggestions a minute an address, 60 a day a pass, 300 a day for the site.
 

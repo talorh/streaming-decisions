@@ -27,7 +27,7 @@ export interface Suggestions { picks: Pick[]; more: Group[]; byAi: boolean; miss
 
 /** A day's suggestions: one visitor's, and the whole site's (what the AI can cost has a ceiling whoever is asking). */
 export const A_VISITOR_A_DAY = 60, SITE_A_DAY = 300;
-const MOST_PICKS = 5, FALLBACK_PICKS = 6, MOST_SEQUELS = 2, MEANT_FIT = 90, WORST_FIT = 50;
+const MOST_PICKS = 5, FALLBACK_PICKS = 6, MOST_SEQUELS = 2, MEANT_FIT = 90, WORST_FIT = 50, GOOD_FIT = 60;
 const OPEN: Filters = { kind: null, genres: [], avoid: [], max_minutes: null, min_year: null, max_year: null, kids: false, person: null, means: null, similar: [], like: null, skills: [], meaning: "" };
 
 async function countToday(deps: AppDeps, passId: string): Promise<void> {
@@ -89,9 +89,11 @@ function withMeant(picks: Pick[], meant: Card | null, series: Card[]): Pick[] {
 /** The best match first. Only numbers on the list count, each once, and only ones that match at least half of what was said. */
 function chosen(said: Picked[], titles: Card[]): Pick[] {
 	const picks = new Map<string, Pick>();
+	// Half a match is only worth showing when there's nothing better.
+	const least = said.some((p) => titles[p.n - 1] && p.fit >= GOOD_FIT) ? GOOD_FIT : WORST_FIT;
 	for (const { n, why, fit } of [...said].sort((a, b) => b.fit - a.fit)) {
 		const title = titles[n - 1];
-		if (title && fit >= WORST_FIT && !picks.has(title.id) && picks.size < MOST_PICKS) picks.set(title.id, { title, why: clip(noDashes(why), 220), fit });
+		if (title && fit >= least && !picks.has(title.id) && picks.size < MOST_PICKS) picks.set(title.id, { title, why: clip(noDashes(why), 220), fit });
 	}
 	return [...picks.values()];
 }

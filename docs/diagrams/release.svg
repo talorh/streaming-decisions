@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 330" role="img" aria-labelledby="t d"><title id="t">From a change to the live site</title><desc id="d">A branch goes to staging, is tested there, then main is moved forward and released. The release runs every check and the browser suite again before it deploys.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 330" role="img" aria-labelledby="t d"><title id="t">From a change to the live site</title><desc id="d">A branch goes to staging, is tested there, then main is moved forward and released. The release runs every check and the browser suite again, then pushes to GitHub, where Workers Builds deploys it.</desc>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b3b3b3"/></marker></defs>
 <style>text{font-family:Figtree,"Helvetica Neue","Segoe UI",Roboto,Ubuntu,sans-serif}.z{font-size:16px;font-weight:700;fill:#ff6067}.n{font-size:17px;font-weight:700;fill:#fff}.s{font-size:14px;fill:#b3b3b3}.w{font-size:14px;fill:#fff}.l{font-size:14px;fill:#fff}</style>
 <rect width="1200" height="330" rx="16" fill="#141414"/>
@@ -18,14 +18,15 @@
 <polyline points="465,155 505,155" fill="none" stroke="#b3b3b3" stroke-width="2" marker-end="url(#a)"/>
 <rect x="745" y="90" width="190" height="130" rx="8" fill="#2b2b2b" stroke="#4a4a4a"/>
 <text x="840.0" y="142" class="n" text-anchor="middle">npm run release</text>
-<text x="840.0" y="163" class="s" text-anchor="middle">on main: checks, 53 browser</text>
-<text x="840.0" y="182" class="s" text-anchor="middle">tests, migrations, dry run</text>
+<text x="840.0" y="163" class="s" text-anchor="middle">on main: every check, the</text>
+<text x="840.0" y="182" class="s" text-anchor="middle">browser suite, a dry run</text>
 <polyline points="700,155 740,155" fill="none" stroke="#b3b3b3" stroke-width="2" marker-end="url(#a)"/>
 <rect x="980" y="90" width="190" height="130" rx="8" fill="#e50914" stroke="#e50914"/>
-<text x="1075.0" y="152" class="n" text-anchor="middle">Live</text>
-<text x="1075.0" y="172" class="w" text-anchor="middle">decisions.talor.org</text>
+<text x="1075.0" y="142" class="n" text-anchor="middle">GitHub main</text>
+<text x="1075.0" y="163" class="w" text-anchor="middle">Workers Builds checks</text>
+<text x="1075.0" y="182" class="w" text-anchor="middle">it again and deploys</text>
 <polyline points="935,155 975,155" fill="none" stroke="#b3b3b3" stroke-width="2" marker-end="url(#a)"/>
 <text x="605" y="255" class="l" text-anchor="middle">Try it by hand here</text>
 <text x="840" y="255" class="l" text-anchor="middle">Stops at the first thing that fails</text>
-<text x="1075" y="255" class="l" text-anchor="middle">Back in one command</text>
+<text x="1075" y="255" class="l" text-anchor="middle">Live a few minutes later</text>
 </svg>

@@ -9,9 +9,10 @@ import { titlesCalled, titlesWith } from "../catalogue/search-repository.ts";
 import type { Title } from "../catalogue/title-repository.ts";
 import { orElse } from "../find/or-else.ts";
 import { countUse } from "../find/usage-repository.ts";
-import { CHECK, checkedSchema, CHOOSE, chosenSchema, describeTitle, listLines, NAME, namedSchema } from "./like-prompts.ts";
+import { CHECK, checkedSchema, CHOOSE, chosenSchema, describeTitle, listLines, NAME } from "./like-prompts.ts";
 import { type LikeRow, savedRows, saveRows } from "./like-repository.ts";
 import { likeness, moreLike } from "./more-like.ts";
+import { namedIn } from "./named-lines.ts";
 
 export interface LikeCards { heading: string | null; cards: Card[] }
 export const STAR_ROW = "More with ";
@@ -20,11 +21,11 @@ const EVERY_SERVICE = SERVICES.map((s) => s.id);
 export const LISTS_A_DAY = 300;
 /** Someone being interviewed isn't their work. */
 const ASIDES = ["documentary", "talk", "reality", "news"];
-const SAME_ERA = 3, SCORED = 45, WORDS = 1200, FEWEST_IN_A_ROW = 3, IN_STAR_ROW = 12;
+const MOST_NAMED = 30, SAME_ERA = 3, SCORED = 45, WORDS = 1200, FEWEST_IN_A_ROW = 3, IN_STAR_ROW = 12;
 
 /** The ones the AI names that are in the catalogue, in its order. */
 async function named(deps: AppDeps, t: Title): Promise<string[]> {
-	const { titles } = namedSchema.parse(await deps.ai.json(NAME, describeTitle(t), WORDS));
+	const titles = (await deps.ai.lines(NAME, describeTitle(t), WORDS, namedIn, { second: true })).slice(0, MOST_NAMED);
 	const found = await titlesCalled(deps.db, titles.map((x) => searchable(x.name)));
 	const off = (x: { year: number | null }, y: { year: number | null }) => (x.year && y.year ? Math.abs(x.year - y.year) : 0);
 	return titles.flatMap((x) => found.filter((f) => f.search === searchable(x.name) && off(f, x) <= SAME_ERA).sort((a, b) => off(a, x) - off(b, x)).slice(0, 1).map((f) => f.id));
@@ -37,7 +38,7 @@ async function checked(deps: AppDeps, t: Title, rows: LikeRow[], list: Card[]): 
 		const before = rows.slice(0, i).reduce((n, x) => n + x.ids.length, 0);
 		return `Row: ${r.heading ?? "More like this"}\n${listLines(r.ids.flatMap((id) => byId.get(id) ?? []), before)}`;
 	}).join("\n\n");
-	const { drop } = await orElse("like: checking", deps.ai.json(CHECK, `The title: ${describeTitle(t)}\n\n${lines}`, WORDS).then((x) => checkedSchema.parse(x)), { drop: [] });
+	const { drop } = await orElse("like: checking", deps.ai.json(CHECK, `The title: ${describeTitle(t)}\n\n${lines}`, WORDS, { second: true }).then((x) => checkedSchema.parse(x)), { drop: [] });
 	const out = new Set(drop.map((d) => order[d - 1]));
 	return rows.map((r, i) => { const ids = r.ids.filter((id) => !out.has(id)); return { ...r, ids: i === 0 && !ids.length ? r.ids : ids }; });
 }

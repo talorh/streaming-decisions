@@ -47,7 +47,7 @@
 <text x="1020.0" y="310" class="s" text-anchor="middle">to search by meaning</text>
 <rect x="905" y="360" width="230" height="95" rx="8" fill="#2b2b2b" stroke="#4a4a4a"/>
 <text x="1020.0" y="394" class="n" text-anchor="middle">Workers AI</text>
-<text x="1020.0" y="416" class="s" text-anchor="middle">DeepSeek reads and picks,</text>
+<text x="1020.0" y="416" class="s" text-anchor="middle">two DeepSeek models,</text>
 <text x="1020.0" y="434" class="s" text-anchor="middle">bge-m3 for meaning</text>
 <polyline points="840,260 875,260" fill="none" stroke="#b3b3b3" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
 <rect x="905" y="540" width="230" height="110" rx="8" fill="#141414" stroke="#b3b3b3"/>

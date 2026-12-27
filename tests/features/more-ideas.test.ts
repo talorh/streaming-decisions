@@ -74,6 +74,15 @@ describe("other ideas", () => {
 		expect(ai.likeAsked).toHaveLength(0);
 	});
 
+	it("still have two rows when the AI names and arranges nothing", async () => {
+		const { deps, ai } = await setUp();
+		ai.suited = [];
+		ai.answers = [{ ...READ, similar: ["Fairway"] }, picks(ai, "Fairway")];
+		const made = rows(await ask(deps));
+		expect(made.length).toBeGreaterThan(0);
+		expect(made[0]?.[0]).toBe("Close to Fairway");
+	});
+
 	it("when there are too few, use what's like the best match, still keeping to what they said", async () => {
 		const lead = { cast: ["Actor 1"] };
 		const { deps, ai, index } = await setUp([show("40", "Gory", { ...alone("40"), genres: genres("crime") }), ...["50", "51", "52"].map((id) => show(id, `Same Lead ${id}`, lead))]);

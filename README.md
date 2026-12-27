@@ -11,10 +11,11 @@
 
 <p align="center">
   <img alt="Runs on Cloudflare" src="https://img.shields.io/badge/runs%20on-Cloudflare-141414">
-  <img alt="113 unit tests passing" src="https://img.shields.io/badge/unit%20tests-113%20passing-e50914">
+  <img alt="115 unit tests passing" src="https://img.shields.io/badge/unit%20tests-115%20passing-e50914">
   <img alt="53 browser tests passing" src="https://img.shields.io/badge/browser%20tests-53%20passing-e50914">
   <img alt="Node 26" src="https://img.shields.io/badge/node-26-141414">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-141414">
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-141414"></a>
 </p>
 
 <p align="center">
@@ -126,11 +127,11 @@ npm run dev         # the site on this computer
 npm run check       # types, tests, file sizes, rules, secrets
 npm run e2e         # the browser suite: Android, iPhone, Firefox and a computer
 npm run staging     # committed code to staging
-npm run release     # every check, then live
+npm run release     # every check, then GitHub main, which deploys itself
 npm run logs        # the live site's warnings and errors
 ```
 
-![A branch passes npm run check, goes to staging to be tried by hand, then npm run release runs every check and the browser suite again before it goes live.](docs/diagrams/release.svg)
+![A branch passes npm run check, goes to staging to be tried by hand, then npm run release runs every check and the browser suite again and pushes to GitHub, where Workers Builds deploys it.](docs/diagrams/release.svg)
 
 Good places to start:
 
@@ -141,6 +142,10 @@ Good places to start:
 - [When something breaks](docs/runbooks/incident.md)
 
 **Keys never go in git.** They live in Worker secrets and in git-ignored files. The secret guard refuses them in `npm run check` and on every commit and push.
+
+## Licence
+
+The code is open source under the [MIT licence](LICENSE). The fonts have [their own](public/fonts/LICENSE.txt), and the listings and posters aren't part of it.
 
 <br>
 

@@ -10,13 +10,14 @@ https://decisions.talor.org helps a family pick something to watch from the Aust
 
 ## Rules
 
-- Branches: `feature/*` or `fix/*` into `staging`, then `main`, fast-forward only. Staging runs a commit before live does. Live changes only through `npm run release`.
+- Branches: `feature/*` or `fix/*` into `staging`, then `main`, fast-forward only. Staging runs a commit before live does. Live changes only through `npm run release`: every push to `main` on GitHub deploys, so never push it by hand.
 - A bug fix starts with a test that fails. Each release adds a line to `CHANGELOG.md`: `- [Feature|Enhancement|Fix] **Area:** what changed`.
 - Secrets live in the git-ignored `.secrets.*.json` files and in Worker secrets. Never print one, commit one, ask for one in chat, or get past the secret guard (`--no-verify`, `SECRET_SCAN_ALLOW`, or editing its rules).
 - Only touch Decisions' own Cloudflare resources. Nothing else on talor.org or in the account. Anything destructive or billed needs a yes first. Dry-run before a change.
 - The film API's 1,000 requests a month are shared by everything. Never call it from a page, a test or staging.
 - Australian English, plain words, no dashes as punctuation. Colours are Netflix's black, charcoal and red. Never brown.
 - No AI attribution in commits.
+- The GitHub repo is public. Nothing private goes in it: no keys, no downloaded listings (`.data/`), no family details, and commits use the owner's GitHub noreply address (`git config user.email`).
 
 ## Commands
 
@@ -27,12 +28,12 @@ https://decisions.talor.org helps a family pick something to watch from the Aust
 | `npm run check` | types, tests, file sizes, rules, secrets; before every commit |
 | `npm run e2e` | the browser suite, in podman; `npm run e2e -- <word>` for some of it |
 | `npm run staging` | committed code to staging; `-- --dry-run` changes nothing |
-| `npm run release` | every check, then live; `-- --check-only` stops before it changes anything |
+| `npm run release` | every check, then GitHub `main`, which deploys live; `-- --check-only` stops before it changes anything |
 | `npm run logs` | the last hour's warnings and errors; `-- --since 3h`, `-- --staging` |
 
 ## Release a change
 
-You need Node 26.12 or later, podman, `cf` logged in (`npx cf auth whoami`; if not, ask the owner to run `npx cf auth login`), and `.secrets.staging.json` and `.secrets.production.json` in the project's folder. Check that the files exist without opening them.
+You need Node 26.12 or later, podman, `gh` or git able to push to GitHub, `cf` logged in (`npx cf auth whoami`; if not, ask the owner to run `npx cf auth login`), and `.secrets.staging.json` and `.secrets.production.json` in the project's folder. Check that the files exist without opening them.
 
 1. **Commit on a branch.** Make it from `staging`. Run `npm run check` and `npm run e2e`. Add the `CHANGELOG.md` line.
 2. **If prompts, models or how suggestions are made changed**, measure them:
@@ -40,7 +41,7 @@ You need Node 26.12 or later, podman, `cf` logged in (`npx cf auth whoami`; if n
    node --no-warnings scripts/copy-catalogue.mjs     a read-only copy of the live catalogue, into .data/
    node --no-warnings scripts/find-eval.mjs --show   50 real searches; expect 47 or more right
    ```
-   Read the rows as well as the score. It shares the account's AI limit with the live site, so run one at a time.
+   Read the rows as well as the score. It shares the live site's limit of 20 requests a minute for each model, so run one at a time and not at family time.
 3. **Staging.**
    ```
    git checkout staging && git merge --ff-only <branch>
@@ -56,9 +57,9 @@ You need Node 26.12 or later, podman, `cf` logged in (`npx cf auth whoami`; if n
 5. **Live.**
    ```
    git checkout main && git merge --ff-only staging
-   npm run release -- --bootstrap
+   npm run release
    ```
-   It stops at the first check that fails and says why: fix that, never go round it. `--bootstrap` deploys from this computer, and is needed until Workers Builds is connected (`docs/runbooks/cloudflare-setup.md`). After that, plain `npm run release` pushes and Builds deploys.
+   It stops at the first check that fails and says why: fix that, never go round it. Then it pushes `main` and `staging` to GitHub, Workers Builds deploys `main`, and it waits for that. A build that fails changes nothing: `npx cf builds logs <id>` says why.
 6. **Check it.** Open https://decisions.talor.org, try the change, and run `npm run logs`. Tell the owner what changed in plain words, and anything that didn't work.
 
 ## Go back to the version before
@@ -82,7 +83,8 @@ Only for a new account or address: everything here already exists for decisions.
 6. **Ids.** Put the account, databases, indexes, hosts and site keys in `cloudflare.config.ts`. The account and database ids are also in `scripts/`: find them with `grep -rn "<old id>" scripts docs AGENTS.md`.
 7. **Rate limit.** Add the rule in `infra/zone-talor-org/rate-limit.json` to the zone's `http_ratelimit` phase. Read the phase first and keep every rule that's there: `cf rulesets entrypoint replace` replaces them all, for every site on the zone.
 8. **Listings.** `scripts/film-pages.mjs` downloads them (about 900 of the month's 1,000 requests, with the key in `.secrets.film.json`), and `scripts/load-catalogue.mjs <d1-id>,<d1-id>` loads them. The jobs index the titles, judge them for children and fill in the rest over the following nights.
-9. Release as above. `cf deploy` makes the Worker, its address and its schedules.
+9. **First deploy.** `npm run staging`, then on `main` `npx cf deploy --secrets-file .secrets.production.json`. That makes the Worker, its address, its schedules and its secrets.
+10. **Deploys from GitHub.** Connect the repo to the Worker in the dashboard (Settings, Builds): branch `main`, build `npm ci && npm run check`, deploy `npm run deploy:builds`, no previews. Put the Worker's tag in `scripts/release-push.mjs`. From then on, release as above.
 
 ## Where things are
 

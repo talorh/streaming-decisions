@@ -18,7 +18,7 @@ import { QUESTIONS } from "./find-questions.mjs";
 const args = process.argv.slice(2), flag = (name) => args.includes(name);
 const times = Number(args[args.indexOf("--times") + 1]) || 1;
 const word = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--times");
-const AT_ONCE = 4;
+const AT_ONCE = 6;
 
 const dir = mkdtempSync(join(tmpdir(), "decisions-eval-"));
 copyFileSync(".data/catalogue.sqlite", join(dir, "db.sqlite"));

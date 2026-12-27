@@ -1,24 +1,43 @@
-// Pushes `commit` to main in the Artifacts repo talor-random/decisions with a write token that lasts 10 minutes and is
-// revoked straight after. The token reaches git only as a header in the environment, never on a command line or on disk.
+// npm run release's last steps: push the commit to main on GitHub, where Workers Builds runs `npm ci && npm run check` and
+// then `npm run deploy:builds` (scripts/deploy-from-builds.mjs), and follow that build to its end.
 import { execFileSync } from "node:child_process";
 
-const NAMESPACE = "talor-random", REPO = "decisions";
-const REMOTE = "https://aedc13c6c38a9b3b87360001281eadd0.artifacts.cloudflare.net/git/talor-random/decisions.git";
+/** The Worker's tag, which its builds are filed under. */
+export const WORKER_TAG = "81c7ae8cd2fb49de92b8a324fc4f265a";
+const WAIT_MS = 15 * 60_000, LOOK_EVERY_MS = 10_000;
 
-export async function pushMain(commit, env) {
-	const out = execFileSync("npx", ["cf", "artifacts", "namespaces", "tokens", "create", NAMESPACE, "--repo", REPO, "--scope", "write", "--ttl", "600"], { env, encoding: "utf8" });
-	const token = JSON.parse(out.slice(out.indexOf("{")));
-	try {
-		execFileSync("git", ["push", REMOTE, `${commit}:refs/heads/main`, "staging"], {
-			stdio: ["ignore", "inherit", "inherit"],
-			env: { ...env, GIT_TERMINAL_PROMPT: "0", GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "http.extraHeader", GIT_CONFIG_VALUE_0: `Authorization: Bearer ${token.plaintext}` },
-		});
-		console.log(`release: pushed ${commit.slice(0, 7)} to ${NAMESPACE}/${REPO} main`);
-	} finally {
+/** Never forced: a push GitHub refuses means main has something this computer doesn't. The secret guard runs as the push's hook. */
+export function pushMain(commit, env) {
+	execFileSync("git", ["push", "origin", `${commit}:refs/heads/main`, "refs/heads/staging:refs/heads/staging"], { stdio: ["ignore", "inherit", "inherit"], env: { ...env, GIT_TERMINAL_PROMPT: "0" } });
+}
+
+/** How far the newest build of `commit` has got: "waiting", "running", "deployed" or "failed". */
+export function buildOf(builds, commit) {
+	const [b] = builds.filter((x) => x.build_trigger_metadata?.commit_hash === commit).sort((x, y) => Date.parse(y.created_on) - Date.parse(x.created_on));
+	if (!b) return { state: "waiting" };
+	if (b.status !== "stopped") return { state: "running", id: b.build_uuid };
+	return { state: b.build_outcome === "success" ? "deployed" : "failed", id: b.build_uuid };
+}
+
+function builds(env) {
+	const out = execFileSync("npx", ["cf", "builds", "list", "--worker", WORKER_TAG, "--per-page", "10"], { env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 26 });
+	const said = JSON.parse(out.slice(out.search(/^\s*[[{]/m)));
+	return Array.isArray(said) ? said : (said.result ?? said.builds ?? []);
+}
+
+export async function followBuild(commit, env) {
+	const end = Date.now() + WAIT_MS;
+	let last = "";
+	while (Date.now() < end) {
 		try {
-			execFileSync("npx", ["cf", "artifacts", "namespaces", "tokens", "revoke", token.id, "--namespace", NAMESPACE, "--force"], { env, stdio: "ignore" });
+			const now = buildOf(builds(env), commit);
+			if (now.state !== last) console.log(`release: the build is ${(last = now.state)}${now.id ? ` (${now.id})` : ""}`);
+			if (now.state === "deployed" || now.state === "failed") return now;
 		} catch (err) {
-			console.warn(`release: couldn't revoke the push token (it ends in 10 minutes anyway): ${err.message}`);
+			// The build goes on whether or not this computer can see it.
+			console.warn(`release: couldn't read the builds just now, looking again (${String(err.message).split("\n")[0]})`);
 		}
+		await new Promise((done) => { setTimeout(done, LOOK_EVERY_MS); });
 	}
+	return { state: "unfinished" };
 }

@@ -1,15 +1,24 @@
 // Workers AI, through the Worker's AI binding. Each model is named once, only here, so staging and the live site always
-// run the same ones: one reads the question and writes the suggestions, one turns text into the search index's numbers.
-// scripts/ask-eval.mjs measures how well a model does.
+// run the same ones. Cloudflare allows each of the first two 20 requests a minute for the whole account and one suggestion
+// takes about eight, so the work is shared between them and each stands in for the other.
+// scripts/ask-eval.mjs and scripts/find-eval.mjs measure how well they do.
 export const MODEL = "@cf/deepseek-ai/deepseek-v4.1-flash-1214";
-/** Asked when the first can't answer: models with a date in their name are retired after a few months. */
+export const SECOND = "@cf/deepseek-ai/deepseek-v4.1-flash-1017";
+/** Asked when neither can answer: 300 requests a minute, but weaker at jokes. Models with a date in their name are retired after a few months. */
 export const BACKUP = "@cf/google/gemma-4-26b-a4b-it";
 export const EMBEDDER = "@cf/baai/bge-m3";
 const TIMEOUT_MS = 12_000, THINKING_MS = 22_000;
+/** After this long without an answer, only the backup is worth the wait. */
+const LONG_ENOUGH_MS = 10_000;
+
+/** `think`: reason first. `second`: start with the second model. */
+export interface How { think?: boolean; second?: boolean }
 
 export interface AiPort {
 	/** A short JSON answer, read from the model's text; whoever asks checks its shape. */
-	json(system: string, question: string, maxTokens: number, think?: boolean): Promise<unknown>;
+	json(system: string, question: string, maxTokens: number, how?: How): Promise<unknown>;
+	/** An answer in plain lines, read by `read`, which throws when there's nothing in it. */
+	lines<T>(system: string, question: string, maxTokens: number, read: (text: string) => T, how?: How): Promise<T>;
 	/** Each text as the search index's numbers, in order. */
 	embed(texts: string[]): Promise<number[][]>;
 }
@@ -45,9 +54,6 @@ export function answerOf(out: unknown): unknown {
 	return o?.response ?? o?.choices?.[0]?.message?.content;
 }
 
-/** The model answered with nothing: when it thinks first, it went round in circles until it ran out of words. */
-class NoAnswer extends Error { override name = "NoAnswer"; }
-
 /** How each family of models is told whether to think first; thinking needs room for more words. */
 export function thinking(model: string, think: boolean, maxTokens: number): Record<string, unknown> {
 	if (model.includes("gpt-oss")) return { reasoning_effort: think ? "medium" : "low", max_tokens: maxTokens + 1500 };
@@ -61,23 +67,34 @@ const inTime = <T>(work: Promise<T>, what: string, ms = TIMEOUT_MS): Promise<T> 
 };
 
 export function createAi(ai: Ai): AiPort {
-	return {
-		async json(system, question, maxTokens, think = false) {
-			const ask = async (model: string, think: boolean) => {
-				const input = { messages: [{ role: "system", content: system }, { role: "user", content: question }], temperature: 0.3, ...thinking(model, think, maxTokens) };
-				const said = answerOf(await inTime(ai.run(model as Parameters<Ai["run"]>[0], input as never), "answer", think ? THINKING_MS : TIMEOUT_MS));
-				if (said !== null && typeof said === "object") return said;
-				if (typeof said !== "string" || said.trim() === "") throw new NoAnswer("Workers AI gave no answer");
-				return jsonIn(said);
-			};
+	async function ask<T>(system: string, question: string, maxTokens: number, { think = false, second = false }: How, read: (said: unknown) => T): Promise<T> {
+		const began = Date.now();
+		const from = async (model: string, think: boolean) => {
+			const input = { messages: [{ role: "system", content: system }, { role: "user", content: question }], temperature: 0.3, ...thinking(model, think, maxTokens) };
+			const said = answerOf(await inTime(ai.run(model as Parameters<Ai["run"]>[0], input as never), "answer", think ? THINKING_MS : TIMEOUT_MS));
+			// When it thinks first, it can go round in circles until it runs out of words.
+			if (said === null || said === undefined || (typeof said === "string" && said.trim() === "")) throw new Error("Workers AI gave no answer");
+			return read(said);
+		};
+		const [first, other] = second ? [SECOND, MODEL] : [MODEL, SECOND];
+		const failed = (model: string, err: unknown) => console.warn(JSON.stringify({ event: "ai_model_failed", model, error: String(err) }));
+		try {
+			return await from(first, think);
+		} catch (err) {
+			failed(first, err);
+		}
+		if (think || Date.now() - began < LONG_ENOUGH_MS) {
 			try {
-				// Asked afresh, it nearly always gets there, and the backup reads a joke or a quote far worse.
-				return await ask(MODEL, think).catch((err: unknown) => { if (think && err instanceof NoAnswer) return ask(MODEL, true); throw err; });
+				return await from(other, think);
 			} catch (err) {
-				console.warn(JSON.stringify({ event: "ai_backup_used", model: MODEL, error: String(err) }));
-				return await ask(BACKUP, false);
+				failed(other, err);
 			}
-		},
+		}
+		return await from(BACKUP, false);
+	}
+	return {
+		json: (system, question, maxTokens, how = {}) => ask(system, question, maxTokens, how, (said) => (typeof said === "string" ? jsonIn(said) : said)),
+		lines: (system, question, maxTokens, read, how = {}) => ask(system, question, maxTokens, how, (said) => read(String(said))),
 		async embed(texts) {
 			const out = await inTime(ai.run(EMBEDDER as Parameters<Ai["run"]>[0], { text: texts } as never), "embed") as { data?: number[][] } | null;
 			if (out?.data?.length !== texts.length) throw new Error(`Workers AI gave ${out?.data?.length ?? 0} embeddings for ${texts.length} texts`);

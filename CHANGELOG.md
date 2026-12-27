@@ -3,6 +3,9 @@
 What changed on the site, newest first.
 
 ## 27 Dec 2026
+- [Enhancement] **Find:** Several people can search at once, as two AI models share the work and stand in for each other
+- [Enhancement] **Find:** There are always other ideas under the matches, even when the AI is slow, and half matches are left out when there are better ones
+- [Feature] **Project:** The code is on GitHub under the MIT licence, and a push to main there deploys the site
 - [Enhancement] **Find:** Matches and other ideas are better known, fit what you said more closely, and sit under headings that are true of them
 - [Enhancement] **Find:** Works out hard jokes and quotes more reliably, by going with the first two of three readings
 - [Enhancement] **Find:** Going back to your suggestions from a title shows them straight away

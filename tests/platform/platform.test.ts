@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { createFilmApi, FilmQuotaSpent } from "../../src/platform/film-api.ts";
 import { createTurnstile } from "../../src/platform/turnstile.ts";
-import { BACKUP, createAi, jsonIn, MODEL } from "../../src/platform/workers-ai.ts";
+import { namedIn } from "../../src/features/title/named-lines.ts";
+import { BACKUP, createAi, type How, jsonIn, MODEL, SECOND } from "../../src/platform/workers-ai.ts";
 
 const answering = (body: unknown, o: { status?: number; headers?: Record<string, string> } = {}) => vi.fn(async (..._: Parameters<typeof fetch>) => Response.json(body, o));
 
@@ -41,16 +42,19 @@ describe("the AI's answer", () => {
 	it("mends a stray quote after a number, and only there", () => {
 		expect(jsonIn('{"titles":[{"name":"Luca 2","year":2021"},{"name":"Space: 1999","year": 1975" }]}')).toEqual({ titles: [{ name: "Luca 2", year: 2021 }, { name: "Space: 1999", year: 1975 }] });
 	});
-	it("asks the same model again when its thinking ran out of words, before the backup", async () => {
+	const models = async (answers: unknown[], how?: How) => {
 		const asked: string[] = [];
-		const run = vi.fn(async (model: string) => { asked.push(model); return asked.length === 1 ? { choices: [{ message: { content: null } }] } : { response: '{"means":null}' }; });
-		expect(await createAi({ run } as unknown as Ai).json("system", "question", 100, true)).toEqual({ means: null });
-		expect(asked).toEqual([MODEL, MODEL]);
+		const run = vi.fn(async (model: string) => { asked.push(model); const a = answers[asked.length - 1]; if (a instanceof Error) throw a; return a; });
+		return { said: await createAi({ run } as unknown as Ai).json("system", "question", 100, how), asked };
+	};
+	const good = { response: '{"picks":[]}' }, limited = new Error("3021: rate limiting: inference request per min rate reached");
+	it("comes from the other model when one is past its limit or thinks in circles, then the backup", async () => {
+		expect(await models([limited, good])).toEqual({ said: { picks: [] }, asked: [MODEL, SECOND] });
+		expect(await models([{ choices: [{ message: { content: null } }] }, good], { think: true, second: true })).toEqual({ said: { picks: [] }, asked: [SECOND, MODEL] });
+		expect((await models([limited, { response: "Sorry, no." }, good])).asked).toEqual([MODEL, SECOND, BACKUP]);
 	});
-	it("comes from the backup model when the first can't answer", async () => {
-		const asked: string[] = [];
-		const run = vi.fn(async (model: string) => { asked.push(model); if (asked.length === 1) throw new Error("model retired"); return { response: '{"picks":[]}' }; });
-		expect(await createAi({ run } as unknown as Ai).json("system", "question", 100)).toEqual({ picks: [] });
-		expect(asked).toEqual([MODEL, BACKUP]);
+	it("takes names a line at a time, whatever's around them", () => {
+		expect(namedIn("Here you go:\n1. Jaws | 1975\n- **Up** | 2009\n12 Angry Men | 1957\nBluey |")).toEqual([{ name: "Jaws", year: 1975 }, { name: "Up", year: 2009 }, { name: "12 Angry Men", year: 1957 }, { name: "Bluey", year: null }]);
+		expect(() => namedIn("I can't help with that.")).toThrow("named no titles");
 	});
 });

@@ -138,7 +138,7 @@ describe("suggestions", () => {
 			ai.asked = [];
 			ai.answers = [{ ...READ, means: { name, year: null } }, { picks: [{ n: 1, why: "The one you mean." }] }];
 			const page = await answer(await (await client(deps, { services })).postJson("/api/suggest", { q: "failed hockey player turns golf pro" }));
-			return [...page.matchAll(/href="\/title\/(\d+)"/g)].map((m) => m[1]);
+			return [...page.matchAll(/class="pick" href="\/title\/(\d+)"/g)].map((m) => m[1]);
 		};
 		expect(await ask("Happy Gilmore")).toEqual(["21", "20"]);
 		expect(await ask("Happy Gilmore 2")).toEqual(["20", "21"]);

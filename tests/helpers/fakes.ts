@@ -17,7 +17,7 @@ export class FakeAi {
 	asked: Array<{ system: string; question: string }> = [];
 	embedDown = false;
 	/** For More like this: what it names, then each choice it makes. */
-	named: unknown = null;
+	named: string | null = null;
 	likes: unknown[] = [];
 	likeAsked: string[] = [];
 	/** What the last check on those rows was shown, and takes out. */
@@ -32,14 +32,13 @@ export class FakeAi {
 	/** What the picks were made from: the question and its numbered list. */
 	get list() { return this.asked.findLast((a) => a.system.includes('"picks"'))?.question ?? ""; }
 	async json(system: string, question: string) {
-		if (system.includes("A family has said")) return { titles: this.suited.map((name) => ({ name, year: 2010 })) };
 		if (system.startsWith("You arrange")) {
 			this.ideasAsked = question;
 			if (!this.ideas) throw new Error("Workers AI gave no answer");
 			return this.ideas((...names) => names.map((name) => Number(question.match(new RegExp(`(\\d+)\\. ${name} \\(`))?.[1] ?? 999)));
 		}
-		const like = system.includes('"closest"') ? this.likes.shift() : system.includes('{"titles":') ? this.named : undefined;
-		if (system.includes('"closest"') || system.includes('{"titles":')) { this.likeAsked.push(question); if (!like) throw new Error("Workers AI gave no answer"); return typeof like === "function" ? (like as () => unknown)() : like; }
+		const like = system.includes('"closest"') ? this.likes.shift() : undefined;
+		if (system.includes('"closest"')) { this.likeAsked.push(question); if (!like) throw new Error("Workers AI gave no answer"); return typeof like === "function" ? (like as () => unknown)() : like; }
 		if (system.includes('"drop"')) { this.checkAsked = question; return { drop: this.drop }; }
 		if (system.includes('"fine"')) { if (!this.judged) throw new Error("Workers AI gave no answer"); return this.judged; }
 		this.asked.push({ system, question });
@@ -48,6 +47,12 @@ export class FakeAi {
 		const next = !reading ? (picks instanceof Rounds ? picks.left.shift() : picks) : this.asked.filter((a) => a.system === system).length === 1 ? read : second;
 		if (next === undefined || next instanceof Error) throw next ?? new Error("Workers AI gave no answer");
 		return typeof next === "function" ? (next as () => unknown)() : next;
+	}
+	async lines<T>(system: string, question: string, _words: number, read: (text: string) => T): Promise<T> {
+		if (system.includes("A family has said")) return read(this.suited.map((name) => `${name} | 2010`).join("\n"));
+		this.likeAsked.push(question);
+		if (!this.named) throw new Error("Workers AI gave no answer");
+		return read(this.named);
 	}
 	async embed(texts: string[]) {
 		if (this.embedDown) throw new Error("Workers AI embed didn't answer");

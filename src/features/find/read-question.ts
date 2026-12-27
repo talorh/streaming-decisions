@@ -12,7 +12,7 @@ export interface Reading { filters: Filters; sure: boolean }
 const WAIT_FOR_SECOND_MS = 10_000, WORDS = 500;
 
 export async function readQuestion(deps: AppDeps, question: string): Promise<Reading> {
-	const read = async (which: number) => ({ which, filters: filtersSchema.parse(await deps.ai.json(READ, question, WORDS, true)) });
+	const read = async (which: number) => ({ which, filters: filtersSchema.parse(await deps.ai.json(READ, question, WORDS, { think: true, second: which === 2 })) });
 	const readings = [0, 1, 2].map(read);
 	const first = await Promise.any(readings);
 	let timer: ReturnType<typeof setTimeout>;
