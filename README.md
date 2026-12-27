@@ -11,7 +11,7 @@
 
 <p align="center">
   <img alt="Runs on Cloudflare" src="https://img.shields.io/badge/runs%20on-Cloudflare-141414">
-  <img alt="124 unit tests passing" src="https://img.shields.io/badge/unit%20tests-124%20passing-e50914">
+  <img alt="125 unit tests passing" src="https://img.shields.io/badge/unit%20tests-125%20passing-e50914">
   <img alt="57 browser tests passing" src="https://img.shields.io/badge/browser%20tests-57%20passing-e50914">
   <img alt="Node 26" src="https://img.shields.io/badge/node-26-141414">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-141414">

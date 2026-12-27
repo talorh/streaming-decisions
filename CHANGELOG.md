@@ -3,6 +3,7 @@
 What changed on the site, newest first.
 
 ## 27 Dec 2026
+- [Fix] **Find:** "After the kids go to bed" no longer gets films for children
 - [Fix] **Security:** A link to the check page can no longer send someone on to another site
 - [Fix] **Security:** One connection can no longer use up everyone's suggestions or new More like this lists for the day, and opening pages has a limit
 - [Fix] **Security:** A title's story is judged for children again when it changes

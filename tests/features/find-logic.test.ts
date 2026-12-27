@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { A_HOME_A_DAY, SITE_A_DAY } from "../../src/features/find/ask-service.ts";
-import { childrenWatching } from "../../src/features/find/children.ts";
+import { childrenMentioned, childrenWatching } from "../../src/features/find/children.ts";
 import { readQuestion } from "../../src/features/find/read-question.ts";
 import { seriesOf } from "../../src/features/catalogue/search-repository.ts";
 import { client } from "../helpers/app.ts";
@@ -17,9 +17,14 @@ describe("who's watching", () => {
 		for (const q of ["my 15 year old loves horror", "Nan is an 80 year old", "something scary once the kids are in bed", "date night without the kids", "no kids tonight", "the children are asleep", "a 10 year old whisky heist", "my son is 17", "she's 40 and loves a romance", "the sequel is 2 hours", "a comedy where she's 8 months pregnant", "a romance where he is 10 years older than her", "thriller where he's 5 days from retirement"]) expect([q, childrenWatching(q)]).toEqual([q, q.includes("whisky")]);
 	});
 
+	it("knows after bedtime from before it", () => {
+		for (const q of ["for me and the missus after the kids go to bed", "once we've put the kids to bed", "when the kids are finally asleep", "for after the kids' bedtime", "when the kids have gone to bed", "once the little ones fall asleep", "now the kids are down"]) expect([q, childrenWatching(q), childrenMentioned(q)]).toEqual([q, false, false]);
+		for (const q of ["something before the kids go to bed", "calm, for the kids before bed", "for when the kids calm down", "after dinner with the kids, then they go to bed", "after school for the kids"]) expect([q, childrenWatching(q)]).toEqual([q, true]);
+	});
+
 	it("isn't held up by a long run of digits", () => {
 		const began = performance.now();
-		for (const q of ["1".repeat(1000), "1 ".repeat(500), `1${" ".repeat(998)}`, "he's ".repeat(200)]) childrenWatching(q);
+		for (const q of ["1".repeat(1000), "1 ".repeat(500), `1${" ".repeat(998)}`, "he's ".repeat(200), "after the kids ".repeat(66), "once the kids to to to ".repeat(43)]) childrenWatching(q);
 		expect(performance.now() - began).toBeLessThan(200);
 	});
 

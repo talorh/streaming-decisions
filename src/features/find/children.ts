@@ -3,6 +3,8 @@
 /** Up to this age counts as a child. */
 const OLDEST = 12;
 const NOT_THERE = [
+	// "After the kids go to bed", but not "before": then they're watching.
+	/\b(after|once|when|while|now)( that)?( we| I)?('ve| have)?( put| got| get)?( the| my| our)? (kids|children|little ones?|toddlers?)'?((( have| has| are|'re| is)?( all| both| finally)?( gone| go| goes| get| head)?( off)?( to| in)? (bed|sleep))|(( are|'re| is| fall)?( all| both| finally)? (asleep|down))| bedtime)\b/gi,
 	/\b(without|no|not|away from) (the |any |our |my )?(kids|children|little ones?|toddlers?)\b/gi,
 	/\b(kids|children|little ones?|toddlers?)( are|'re| is| have| has)?( all| finally)? (in bed|asleep|sleeping|gone|away|out|at)\b/gi,
 	/\bteen(age|aged)? (kids|children)\b/gi,
@@ -18,12 +20,14 @@ const AGES = [
 /** Any sign of a child in the family. */
 const MENTIONED = /\b(kids?|child|children|toddlers?|sons?|daughters?|nephews?|nieces?|grand(son|daughter|child|children|kids?)s?|(my|our|the) (boys?|girls?)|little ones?|bab(y|ies)|pre-?schoolers?|famil(y|ies))\b/i;
 
+/** What they said, without any children who aren't there. Phones type a curly apostrophe. */
+const present = (question: string): string => NOT_THERE.reduce((text, away) => text.replace(away, " "), question.replaceAll("’", "'"));
+
 export function childrenWatching(question: string): boolean {
-	// Phones type a curly apostrophe.
-	const said = NOT_THERE.reduce((text, away) => text.replace(away, " "), question.replaceAll("’", "'"));
+	const said = present(question);
 	const ages = AGES.flatMap((age) => [...said.matchAll(age)]).flatMap((m) => (m[1] ?? "").match(/\d{1,2}/g) ?? []).map(Number);
 	return CHILDREN.test(said) || ages.some((age) => age <= OLDEST);
 }
 
-/** Whether a child is mentioned at all, there or not: enough to go by one reading that says they're watching. */
-export const childrenMentioned = (question: string): boolean => MENTIONED.test(question) || childrenWatching(question);
+/** Whether any child is mentioned who may be there: enough to go by one reading that says they're watching. */
+export const childrenMentioned = (question: string): boolean => MENTIONED.test(present(question)) || childrenWatching(question);
